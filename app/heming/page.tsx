@@ -2,50 +2,15 @@
 import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
+import ReadingSections from '@/components/ReadingSections';
 import { formToBirthInfo } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
+import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
 
-// ─── AiContent 渲染器（与 InsightPanel 一致）────────────────
-function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
-  const lines = text.split('\n');
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-      {lines.map((line, i) => {
-        const sectionMatch = line.match(/^\*\*【(.+?)】\*\*$/);
-        if (sectionMatch) {
-          return (
-            <div key={i} style={{ paddingTop: i === 0 ? 0 : '14px', paddingBottom: '4px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>
-                【{sectionMatch[1]}】
-              </span>
-            </div>
-          );
-        }
-        if (line.trim() === '') return <div key={i} style={{ height: '4px' }} />;
-        const parts = line.split(/\*\*(.+?)\*\*/);
-        return (
-          <div key={i} style={{ fontSize: '13px', lineHeight: 1.75, color: 'var(--tx-2)' }}>
-            {parts.map((part, j) =>
-              j % 2 === 0
-                ? part
-                : <strong key={j} style={{ fontWeight: 500, color: 'var(--tx-0)' }}>{part}</strong>
-            )}
-          </div>
-        );
-      })}
-      {streaming && (
-        <span style={{
-          display: 'inline-block', width: '7px', height: '13px',
-          background: 'var(--ac)', opacity: 0.5, borderRadius: '2px',
-          animation: 'pulse 1s ease-in-out infinite',
-          verticalAlign: 'middle', marginLeft: '2px',
-        }} />
-      )}
-    </div>
-  );
-}
+/** Các chủ đề hay dùng khi so hai người (lấy từ bộ dữ liệu v4.0, không dùng AI). */
+const HEMING_TOPICS: TopicKey[] = ['love', 'personality', 'career', 'wealth', 'overview', 'friends'];
 
 export default function HemingPage() {
   const router = useRouter();
@@ -59,15 +24,12 @@ export default function HemingPage() {
   const [formA, setFormA] = useState<BirthFormState | null>(null);
   const [formB, setFormB] = useState<BirthFormState | null>(null);
 
-  // ─── AI 合盘分析状态 ─────────────────────────────────────
-  const [analysis, setAnalysis] = useState('');
+  // ─── Luận giải của hai người (từ bộ dữ liệu) ─────────────
+  const [readings, setReadings] = useState<{ a: Reading; b: Reading } | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [analysisError, setAnalysisError] = useState(false);
-  // 开源版不含 /api/heming：接口 404 时单独说明，而不是让用户反复重试
-  const [apiMissing, setApiMissing] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [topic, setTopic] = useState<TopicKey>('love');
   const analysisRef = useRef<HTMLDivElement>(null);
 
   // ─── 起盘（单次调用，返回 chart 给统一流程使用）──────────
@@ -84,16 +46,15 @@ export default function HemingPage() {
   const isFormReady = (f: BirthFormState | null): boolean =>
     !!(f && f.year && f.month && f.day && f.gender && (f.unknownTime || (f.clockHour !== '' && f.clockMinute !== '')));
 
-  // ─── 统一入口：起盘 + 合盘分析 ─────────────────────────────
-  const runAnalysis = useCallback(async (q?: string) => {
+  // ─── Lập hai lá số rồi tra luận giải của từng người ─────────
+  const runAnalysis = useCallback(async () => {
     setFormError(null);
     if (!isFormReady(formA) || !isFormReady(formB)) {
       setFormError('Hãy điền đầy đủ thông tin sinh của cả hai người');
       return;
     }
     setAnalyzing(true);
-    setAnalysis('');
-    setAnalysisError(false);
+    setReadings(null);
     setAnalysisMessage('');
 
     try {
@@ -103,52 +64,20 @@ export default function HemingPage() {
         generateChart(formToBirthInfo(formB!)),
       ]);
       if (!cA || !cB) {
-        setAnalysisError(true);
-        setAnalyzing(false);
+        setAnalysisMessage('Không lập được lá số, hãy kiểm tra lại ngày giờ sinh.');
         return;
       }
       setChartA(cA);
       setChartB(cB);
 
-      const res = await fetch('/api/heming', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chartA: cA, chartB: cB, question: q ?? undefined }),
-      });
-      if (res.status === 404) { setApiMissing(true); throw new Error('api-missing'); }
-      if (!res.ok || !res.body) {
-        const msg = await res.text().catch(() => '');
-        if (msg.startsWith('Chưa')) setAnalysisMessage(msg);
-        throw new Error(msg);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      let pendingLine = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pendingLine += decoder.decode(value, { stream: true });
-        const lines = pendingLine.split('\n');
-        pendingLine = lines.pop() ?? '';
-        for (const rawLine of lines) {
-          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') break;
-          try {
-            const delta = JSON.parse(data).delta?.text ?? '';
-            text += delta;
-            setAnalysis(text);
-          } catch { /* skip */ }
-        }
-      }
-      // scroll to analysis
+      const [a, b] = await Promise.all([
+        fetchReading(cA.birthInfo, fetch),
+        fetchReading(cB.birthInfo, fetch),
+      ]);
+      setReadings({ a, b });
       setTimeout(() => analysisRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    } catch {
-      setAnalysisError(true);
+    } catch (err) {
+      setAnalysisMessage(err instanceof Error && err.message ? err.message : 'Tạm thời chưa tra được luận giải, vui lòng thử lại.');
     } finally {
       setAnalyzing(false);
     }
@@ -202,7 +131,7 @@ export default function HemingPage() {
             Hợp lá số Tử Vi
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
-            Nhập thông tin sinh của hai người, AI dựa trên hệ thống Nghê Hải Hạ phân tích mức độ hợp duyên, xu hướng tình cảm và lời khuyên khi chung sống
+            Nhập thông tin sinh của hai người để đặt luận giải tình cảm, tính cách, sự nghiệp… của hai lá số cạnh nhau
           </p>
         </div>
 
@@ -230,27 +159,24 @@ export default function HemingPage() {
           </div>
         </div>
 
-        {/* ═══ 大合盘分析框（视觉中心，始终显示）════════════════ */}
+        {/* ═══ Khung luận giải hai người ════════════════ */}
         <div ref={analysisRef} style={{
           ...cardStyle,
           minHeight: '320px',
-          padding: '32px',
+          padding: '28px',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: (!analysis && !analyzing) ? 'center' : 'flex-start',
+          justifyContent: (!readings && !analyzing) ? 'center' : 'flex-start',
         }}>
-          {/* 区块标题 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: (analysis || analyzing) ? '20px' : '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
             <span style={{ color: 'var(--ac)', opacity: 0.6 }}>◉</span>
-            <span style={{ fontSize: '11px', letterSpacing: '0.3em', color: 'var(--tx-3)' }}>Phân tích hợp lá số</span>
+            <span style={{ fontSize: '11px', letterSpacing: '0.3em', color: 'var(--tx-3)' }}>Luận giải hai lá số</span>
           </div>
 
-          {/* 状态分支 */}
-          {!analysis && !analyzing && (
-            <div style={{ textAlign: 'center', padding: '32px 0' }}>
+          {!readings && !analyzing && (
+            <div style={{ textAlign: 'center', padding: '24px 0' }}>
               <div style={{ fontSize: '13px', color: 'var(--tx-3)', marginBottom: '24px', lineHeight: 1.7 }}>
-                Điền xong thông tin của hai người rồi bấm nút bên dưới<br />
-                AI sẽ phân tích sâu mức độ hợp duyên theo hệ thống Nghê Hải Hạ
+                Điền xong thông tin của hai người rồi bấm nút bên dưới
               </div>
               <button
                 onClick={() => runAnalysis()}
@@ -260,109 +186,92 @@ export default function HemingPage() {
                   color: '#fff8e8', fontSize: '14px', fontWeight: 600,
                   letterSpacing: '0.15em', cursor: 'pointer',
                   boxShadow: '0 4px 16px rgba(140,100,20,0.25)',
-                  transition: 'transform 0.15s',
                 }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
               >
                 Bắt đầu xem hợp
               </button>
               {formError && (
-                <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>
-                  {formError}
-                </div>
+                <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>{formError}</div>
               )}
             </div>
           )}
 
-          {analyzing && !analysis && (
+          {analyzing && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '40px 0', color: 'var(--tx-3)', fontSize: '13px' }}>
               <div style={{
                 width: '14px', height: '14px',
                 border: '2px solid var(--bdr-med)', borderTopColor: 'var(--ac)',
                 borderRadius: '50%', animation: 'spin 0.8s linear infinite',
               }} />
-              Đang so sánh hai lá số…
+              Đang tra bộ dữ liệu luận giải của hai người…
             </div>
           )}
 
-          {analysis && <AiContent text={analysis} streaming={analyzing} />}
-
-          {analysisError && (
+          {analysisMessage && (
             <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--bdr)', background: 'var(--bg-card)', fontSize: '13px', color: 'var(--tx-2)', marginTop: '12px' }}>
-              {apiMissing
-                ? 'Chưa có API xem hợp lá số (/api/heming). Bạn vẫn có thể xem lá số từng người ở trang Lập lá số (/chart).'
-                : (analysisMessage || 'Tạm thời chưa phân tích được, vui lòng thử lại.')}
+              {analysisMessage}
             </div>
+          )}
+
+          {readings && (
+            <>
+              {/* Chủ đề */}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px', alignItems: 'center' }}>
+                {HEMING_TOPICS.map(k => {
+                  const active = topic === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setTopic(k)}
+                      aria-pressed={active}
+                      style={{
+                        fontSize: '12px', padding: '6px 14px', borderRadius: 'var(--r-pill)',
+                        border: `1px solid ${active ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
+                        background: active ? 'var(--ac-bg)' : 'transparent',
+                        color: active ? 'var(--ac)' : 'var(--tx-2)', cursor: 'pointer',
+                      }}
+                    >
+                      {TOPICS.find(t => t.key === k)?.label}
+                    </button>
+                  );
+                })}
+                <div style={{ flex: 1 }} />
+                <button
+                  type="button"
+                  onClick={() => runAnalysis()}
+                  style={{ fontSize: '12px', padding: '6px 14px', borderRadius: 'var(--r-pill)', border: '1px solid var(--bdr-med)', background: 'transparent', color: 'var(--tx-3)', cursor: 'pointer' }}
+                >
+                  Xem lại với thông tin mới
+                </button>
+              </div>
+
+              {/* Hai cột A | B */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }} className="heming-grid">
+                {([['A', readings.a, chartA], ['B', readings.b, chartB]] as const).map(([who, r, c]) => (
+                  <div key={who} style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ac)', marginBottom: '10px' }}>
+                      Người {who === 'A' ? 'thứ nhất' : 'thứ hai'} — {who}
+                      {c?.birthInfo.name ? ` · ${c.birthInfo.name}` : ''}
+                    </div>
+                    {r.c[topic]
+                      ? <ReadingSections key={topic} text={r.c[topic]} />
+                      : <p style={{ fontSize: '13px', color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+                  </div>
+                ))}
+              </div>
+
+              <p style={{ marginTop: '20px', fontSize: '11px', lineHeight: 1.7, color: 'var(--tx-3)' }}>
+                Nguyên văn tiếng Trung từ{' '}
+                <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer" style={{ color: 'var(--ac)' }}>
+                  Bộ dữ liệu luận giải v4.0
+                </a>{' '}
+                (王多鱼AI, CC BY 4.0), không dùng AI. Đây là luận giải riêng của từng người đặt cạnh nhau,
+                bộ dữ liệu không có bài luận hợp duyên cho cặp đôi. Muốn đọc tiếng Việt, dùng chức năng Dịch của trình duyệt.
+              </p>
+            </>
           )}
         </div>
-
-        {/* ═══ 针对合盘的追问聊天框（仅分析完成后显示）═══════════ */}
-        {analysis && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
-            <div style={{ fontSize: '11px', letterSpacing: '0.2em', color: 'var(--tx-3)', marginBottom: '4px' }}>
-              Hỏi thêm về cặp lá số này
-            </div>
-
-            {/* 快捷问题 */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {[
-                'Hai người hợp nhau về tình cảm đến đâu?',
-                'Có hợp làm ăn chung không?',
-                'Hai người có nên kết hôn không?',
-                'Dễ phát sinh mâu thuẫn ở mặt nào?',
-                'Tài vận có bổ trợ cho nhau không?',
-              ].map(q => (
-                <button
-                  key={q}
-                  onClick={() => { setQuestion(q); runAnalysis(q); }}
-                  disabled={analyzing}
-                  style={{
-                    fontSize: '12px', padding: '6px 14px',
-                    borderRadius: 'var(--r-pill)',
-                    border: '1px solid var(--bdr-med)',
-                    background: 'transparent', color: 'var(--tx-2)',
-                    cursor: analyzing ? 'not-allowed' : 'pointer',
-                    opacity: analyzing ? 0.5 : 1,
-                    transition: 'border-color 0.15s',
-                  }}
-                  onMouseEnter={e => { if (!analyzing) (e.currentTarget as HTMLElement).style.borderColor = 'var(--ac-bdr)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--bdr-med)'; }}
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-
-            {/* 输入框 + 追问按钮 */}
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="text"
-                value={question}
-                onChange={e => setQuestion(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && !analyzing) runAnalysis(question || undefined); }}
-                placeholder="Hỏi thêm, ví dụ: Những năm nào là giai đoạn then chốt của hai người?"
-                disabled={analyzing}
-                className="input-base"
-                style={{ fontSize: '13px', flex: 1 }}
-              />
-              <button
-                onClick={() => runAnalysis(question || undefined)}
-                disabled={analyzing}
-                style={{
-                  padding: '10px 20px', borderRadius: 'var(--r-sm)', border: 'none',
-                  background: analyzing ? 'var(--bg-2)' : 'var(--tx-0)',
-                  color: analyzing ? 'var(--tx-3)' : 'white',
-                  fontSize: '13px', fontWeight: 500,
-                  cursor: analyzing ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.15s', whiteSpace: 'nowrap',
-                }}
-              >
-                {analyzing ? 'Đang phân tích…' : 'Hỏi thêm'}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       <style>{`

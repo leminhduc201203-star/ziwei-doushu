@@ -106,18 +106,18 @@ const FEATURES = [
       '14 chính tinh nhập cung đầy đủ, quan hệ giữa các sao dễ đọc',
       'Phụ tinh và sát tinh hiển thị cùng màn hình, không bỏ sót thông tin quan trọng',
       'Phân cấp độ sáng Miếu, Vượng, Lợi, Hãm để nhận ra sao mạnh yếu',
-      'Bấm vào cung bất kỳ để AI luận giải cung đó theo hệ thống Nghê Hải Hạ',
+      'Bấm vào cung bất kỳ để mở luận giải của cung đó',
     ],
   },
   {
-    tag: 'AI luận giải',
+    tag: 'Luận giải',
     title: 'Luận giải sâu\nkhông chỉ tính toán',
-    subtitle: 'Tri thức hệ thống Nghê Hải Hạ × AI',
+    subtitle: 'Bộ dữ liệu luận giải v4.0 · không dùng AI',
     points: [
-      'Phân tích mệnh cách: từ chính tinh cung Mệnh, kết hợp tam phương tứ chính, nhận định toàn diện tính cách và cách cục cuộc đời',
-      'Luận sáu phương diện: sự nghiệp, tình cảm hôn nhân, tài vận, sức khỏe, gia đình, duyên con cái',
-      'Theo dõi đại hạn, lưu niên: trọng điểm đại hạn 10 năm hiện tại, gợi ý và lời khuyên cụ thể cho năm nay',
-      'Hỏi tự do: hỏi thẳng về lá số của bạn, như “Năm nay có nên đổi việc không?”, “Khi nào vận cưới hỏi tốt nhất?”',
+      'Luận giải lấy nguyên văn từ bộ dữ liệu 674.976 lá số của dự án gốc, cùng một ngày giờ sinh luôn cho cùng một kết quả',
+      '13 chủ đề: mệnh cách, tính cách, tình cảm, sự nghiệp, tài lộc, sức khỏe, anh em, con cái, xuất ngoại, bạn bè, nhà đất, phúc đức, cha mẹ',
+      'Mỗi chủ đề chia thành từng mục riêng, dễ theo dõi',
+      'Đối chiếu sách Tử Vi Đẩu Số Toàn Thư và bài giảng Thiên Kỷ của thầy Nghê Hải Hạ',
     ],
   },
   {
@@ -139,7 +139,7 @@ const SECTIONS = [
     key: 'ziwei',
     name: 'Tử Vi',
     en: 'Zi Wei',
-    desc: '14 chính tinh · 12 cung · AI luận giải',
+    desc: '14 chính tinh · 12 cung · 13 chủ đề luận giải',
     status: 'ready' as const,
     when: 'Đã có',
     icon: '◉',  // 实心圆+内点，紫微星视觉
@@ -541,13 +541,13 @@ export default function HomePage() {
             transition={{ duration: 0.7, delay: 0.55 }}
             className="text-xs md:text-sm tracking-[0.3em] mb-6"
             style={{ color: c.textMuted, opacity: 0.85 }}>
-            AI giải đáp · Tri hành hợp nhất
+            Tri hành hợp nhất
           </motion.p>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.65 }}
             className="text-sm max-w-xl mx-auto leading-relaxed mb-10"
             style={{ color: c.textMuted }}>
-            Nhập ngày giờ sinh để lập lá số Tử Vi Đẩu Số của riêng bạn, rồi để AI luận giải theo hệ thống Nghê Hải Hạ.
+            Nhập ngày giờ sinh để lập lá số Tử Vi Đẩu Số của riêng bạn, rồi đọc luận giải theo hệ thống Nghê Hải Hạ.
           </motion.p>
 
           {/* CTA */}
@@ -983,8 +983,8 @@ export default function HomePage() {
                 Xem hợp lá số Tử Vi
               </h2>
               <p className="text-sm leading-relaxed mb-8 max-w-lg mx-auto" style={{ color: c.textSecond }}>
-                Nhập thông tin sinh của hai người, AI theo hệ thống Nghê Hải Hạ đối chiếu cung Phu Thê, độ tương hợp cung Mệnh và tương tác tam phương tứ chính,<br className="hidden md:block" />
-                rồi cho biết mức hợp tình cảm, khả năng làm ăn chung và cách chung sống tốt nhất.
+                Nhập thông tin sinh của hai người để đặt luận giải tình cảm, tính cách,<br className="hidden md:block" />
+                sự nghiệp và tài lộc của hai lá số cạnh nhau mà so sánh.
               </p>
               <div className="flex justify-center gap-3 flex-wrap mb-6">
                 {['Mức hợp tình cảm', 'Đánh giá làm ăn chung', 'Duyên cha mẹ con cái', 'Xem hợp trước hôn nhân'].map(item => (
@@ -1025,7 +1025,7 @@ export default function HomePage() {
           </h2>
           <p className="text-sm mb-10 max-w-md mx-auto leading-relaxed" style={{ color: c.textSecond }}>
             Nhập ngày giờ sinh, vài giây là có lá số riêng của bạn<br />
-            rồi AI luận giải sâu theo hệ thống Nghê Hải Hạ
+            rồi đọc luận giải theo hệ thống Nghê Hải Hạ
           </p>
           <motion.button
             whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}

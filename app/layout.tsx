@@ -7,7 +7,7 @@ import { SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Lá số Tử Vi · Tử Vi Đẩu Số chính tông Nghê Hải Hạ',
-  description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, AI luận giải cách cục, đại hạn, lưu niên, tình cảm, sự nghiệp, tài lộc, sức khỏe',
+  description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, kèm luận giải 13 chủ đề: mệnh cách, tình cảm, sự nghiệp, tài lộc, sức khỏe…',
   keywords: 'Tử Vi Đẩu Số, lá số tử vi, Nghê Hải Hạ, 14 chính tinh, 12 cung, đại hạn, lưu niên',
   metadataBase: new URL(SITE_URL),
   alternates: {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Lá số Tử Vi · Tử Vi Đẩu Số chính tông Nghê Hải Hạ',
-    description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, AI luận giải cách cục, đại hạn, lưu niên, tình cảm, sự nghiệp, tài lộc, sức khỏe',
+    description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, kèm luận giải 13 chủ đề: mệnh cách, tình cảm, sự nghiệp, tài lộc, sức khỏe…',
     url: SITE_URL,
     siteName: 'Tử Vi Đẩu Số',
     locale: 'vi_VN',

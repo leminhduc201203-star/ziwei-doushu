@@ -1,6 +1,6 @@
 /**
  * Regression for #90. Diagnosis and responsive-height proposal: @maryjeck.
- * Exercise the real generated-chart page and components without the private AI API.
+ * Exercise the real generated-chart page and components without any AI API.
  * SSR/CSS checks do not replace the multi-viewport browser scroll regression.
  */
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ const panelClass = html.match(/class="([^"]*card-glass[^"]*)"/g)?.find(x => x.in
 assert.ok(panelClass.includes('h-[min(44rem,80dvh)]'), 'panel must have a viewport-bounded height');
 assert.ok(panelClass.includes('min-h-0') && panelClass.includes('min-w-0'));
 assert.match(html, /class="[^"]*overflow-y-auto[^"]*overscroll-contain[^"]*min-h-0/,
-  'history must remain the scrollable flex child');
+  'reading must remain the scrollable flex child');
 assert.equal((html.match(/class="flex-shrink-0 /g) ?? []).length, 2,
-  'topic and input bars must not shrink with the message history');
+  'topic bar and source footer must not shrink with the reading');
 console.log('Chart demo has one real time navigation and bounded-panel/scroll-child styles');

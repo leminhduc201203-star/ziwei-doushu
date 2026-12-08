@@ -1,15 +1,15 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { TimeView } from './TimeNav';
 import { vi, palaceVi } from '@/lib/i18n/vi';
+import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import ReadingSections from './ReadingSections';
 
-interface Message {
-  role: 'user' | 'assistant';
-  content: string;
-  hidden?: boolean; // don't show user bubble for auto/topic messages
-}
+/**
+ * Khung luận giải: lấy nguyên văn từ "Bộ dữ liệu luận giải v4.0" của repo gốc
+ * (qua /api/reading). Không dùng AI. Mỗi lần chỉ hiện một chủ đề, chia thành từng mục riêng.
+ */
 
 interface SelectedSiHua {
   starName: string;
@@ -20,354 +20,90 @@ interface SelectedSiHua {
 interface InsightPanelProps {
   chart: ZiweiChart;
   selectedPalace?: Palace | null;
+  /** Giữ để tương thích; bộ dữ liệu không có luận giải riêng cho phi hóa. */
   selectedSiHua?: SelectedSiHua | null;
 }
 
-const TOPICS = [
-  { key: 'overview',     label: 'Mệnh cách' },
-  { key: 'love',        label: 'Tình cảm' },
-  { key: 'career',      label: 'Sự nghiệp' },
-  { key: 'wealth',      label: 'Tài lộc' },
-  { key: 'health',      label: 'Sức khỏe' },
-  { key: 'personality', label: 'Tính cách' },
-] as const;
-
-const TOPIC_PROMPTS: Record<string, string> = {
-  overview: `Hãy luận tổng quan mệnh cách, trình bày theo cấu trúc sau:
-
-**【Định tính mệnh cách】**
-Một câu tóm tắt cách cục cốt lõi của lá số và khí chất của đương số.
-
-**【Luận chính tinh】**
-Đặc tính cốt lõi của chính tinh cung Mệnh, dẫn quan điểm của thầy Nghê Hải Hạ.
-
-**【Tam phương tứ chính】**
-Phân tích sự liên động của ba cung Tài Bạch, Quan Lộc, Thiên Di và cách cục tổng thể.
-
-**【Đại hạn hiện tại】**
-Xu hướng vận của đại hạn hiện tại và điều đáng lưu tâm nhất.
-
-**【Ưu thế và điều cần lưu ý】**
-Ưu thế bẩm sinh của lá số, cùng những rủi ro hoặc bài học cần chú ý.`,
-
-  love: `Hãy phân tích sâu vận tình cảm, hôn nhân, trình bày theo cấu trúc sau:
-
-**【Cách cục tình cảm】**
-Một câu định tính mệnh cách về tình cảm.
-
-**【Luận cung Phu Thê】**
-Chính tinh, Tứ Hóa tại cung Phu Thê và cách luận cụ thể theo hệ thống Nghê Hải Hạ.
-
-**【Liên động tam phương】**
-Ảnh hưởng của các cung liên quan đến tình cảm.
-
-**【Tình cảm trong đại hạn hiện tại】**
-Xu hướng tình cảm trong 10 năm hiện tại và các mốc quan trọng.
-
-**【Lời khuyên thực tế】**
-Lời khuyên tình cảm cụ thể, khả thi.`,
-
-  career: `Hãy phân tích sâu vận sự nghiệp, trình bày theo cấu trúc sau:
-
-**【Cách cục sự nghiệp】**
-Một câu định tính mệnh cách sự nghiệp: hợp làm công ăn lương hay tự lập nghiệp.
-
-**【Luận cung Quan Lộc】**
-Chính tinh, Tứ Hóa tại cung Quan Lộc, và nhận định của thầy Nghê về cấu hình này.
-
-**【Liên động cung Tài Bạch】**
-Quan hệ giữa tài vận và sự nghiệp, nguồn gốc tài lộc.
-
-**【Sự nghiệp trong đại hạn hiện tại】**
-Xu hướng sự nghiệp trong 10 năm hiện tại.
-
-**【Lời khuyên thực tế】**
-Hướng đi, ngành nghề và chiến lược phù hợp.`,
-
-  wealth: `Hãy phân tích sâu tài vận, trình bày theo cấu trúc sau:
-
-**【Cách cục tài vận】**
-Một câu định tính kiểu tài vận: chủ động cầu tài hay tài đến bị động.
-
-**【Luận cung Tài Bạch】**
-Chính tinh, Tứ Hóa tại cung Tài Bạch, nguồn và cách lưu chuyển của tiền bạc.
-
-**【Cung Điền Trạch (kho tài)】**
-Khả năng tích lũy và vận nhà đất.
-
-**【Tài vận trong đại hạn hiện tại】**
-Xu hướng tài vận hiện tại và điều cần lưu ý.
-
-**【Lời khuyên tài chính】**
-Lời khuyên tài chính cụ thể.`,
-
-  health: `Hãy phân tích vận sức khỏe, trình bày theo cấu trúc sau:
-
-**【Sao tại cung Tật Ách】**
-Các sao ở cung Tật Ách và ý nghĩa về sức khỏe.
-
-**【Rủi ro chính】**
-Kết hợp lý thuyết Tý Ngọ lưu chú của thầy Nghê Hải Hạ, phân tích các nguy cơ sức khỏe chính và bộ phận cần chú ý.
-
-**【Xu hướng sức khỏe theo đại hạn】**
-Xu hướng sức khỏe hiện tại và các giai đoạn then chốt.
-
-**【Lời khuyên phòng ngừa】**
-Điều cần chú ý cụ thể và hướng dưỡng sinh.`,
-
-  personality: `Hãy phân tích sâu đặc điểm tính cách, trình bày theo cấu trúc sau:
-
-**【Tính cách theo chính tinh cung Mệnh】**
-Đặc điểm tính cách cốt lõi của chính tinh cung Mệnh, dẫn lời thầy Nghê.
-
-**【Tổng hợp tính cách tam phương】**
-Ảnh hưởng của ba cung Tài Bạch, Quan Lộc, Thiên Di lên tính cách, khắc họa toàn cảnh.
-
-**【Cách giao tiếp, quan hệ】**
-Cách tương tác với người khác, phong cách đối nhân xử thế.
-
-**【Ưu thế và bài học cuộc đời】**
-Thiên phú, cùng những bài học cuộc đời cần đối mặt.`,
+/** Bấm vào cung nào thì mở chủ đề tương ứng. Khóa là tên cung đã bỏ chữ 宫 ở cuối
+ *  (iztro đặt tên `夫妻`, `仆役`…, riêng cung Mệnh là `命宫`). */
+const PALACE_TOPIC: Record<string, TopicKey> = {
+  '命': 'overview', '兄弟': 'family', '夫妻': 'love', '子女': 'children',
+  '财帛': 'wealth', '疾厄': 'health', '迁移': 'move', '交友': 'friends',
+  '仆役': 'friends', '奴仆': 'friends', '官禄': 'career', '田宅': 'home',
+  '福德': 'spirit', '父母': 'parents',
 };
+const palaceTopic = (name: string): TopicKey | undefined => PALACE_TOPIC[name.replace(/宫$/, '')];
 
-const PALACE_ROLES: Record<string, string> = {
-  '命宫':   'bản thân, tính cách, cách cục bẩm sinh',
-  '兄弟宫': 'anh chị em, người hợp tác',
-  '夫妻宫': 'quan hệ tình cảm, hôn nhân',
-  '子女宫': 'duyên con cái, cấp dưới',
-  '财帛宫': 'nguồn tài lộc, cách kiếm tiền',
-  '疾厄宫': 'sức khỏe thân thể, tai nạn',
-  '迁移宫': 'cơ hội khi ra ngoài, quan hệ xã hội',
-  '交友宫': 'bạn bè, quý nhân, tiểu nhân',
-  '官禄宫': 'thành tựu sự nghiệp, địa vị xã hội',
-  '田宅宫': 'nhà đất, môi trường gia đình',
-  '福德宫': 'đời sống tinh thần, phúc phần nội tâm',
-  '父母宫': 'quan hệ cha mẹ, giấy tờ hợp đồng',
-};
+type State =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; reading: Reading };
 
-/** Render AI markdown: **【Title】** → gold header, **bold** → strong */
-function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
-  const lines = text.split('\n');
-  return (
-    <div className="space-y-0.5">
-      {lines.map((line, i) => {
-        const sectionMatch = line.match(/^\*\*【(.+?)】\*\*$/);
-        if (sectionMatch) {
-          return (
-            <div key={i} className="pt-3 pb-0.5 first:pt-0">
-              <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--t-gold)' }}>
-                【{sectionMatch[1]}】
-              </span>
-            </div>
-          );
-        }
-        if (line.trim() === '') return <div key={i} className="h-1" />;
-        const parts = line.split(/\*\*(.+?)\*\*/);
-        return (
-          <div key={i} className="text-[11px] leading-relaxed" style={{ color: 'var(--t-text2)' }}>
-            {parts.map((part, j) =>
-              j % 2 === 0
-                ? part
-                : <strong key={j} className="font-medium" style={{ color: 'var(--t-text)' }}>{part}</strong>
-            )}
-          </div>
-        );
-      })}
-      {streaming && (
-        <span
-          className="inline-block w-1.5 h-3 ml-0.5 animate-pulse rounded-sm align-middle"
-          style={{ background: 'var(--t-gold)', opacity: 0.6 }}
-        />
-      )}
-    </div>
-  );
-}
-
-export default function InsightPanel({ chart, selectedPalace, selectedSiHua }: InsightPanelProps) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [activeTopic, setActiveTopic] = useState<string>('overview');
-  const messagesRef = useRef<Message[]>([]); // always-current copy for closures
-  const loadingRef = useRef(false);
-  const autoLoaded = useRef(false);
-  const lastPalaceBranch = useRef<number | undefined>(undefined);
-  const lastSiHuaKey = useRef<string | undefined>(undefined);
+export default function InsightPanel({ chart, selectedPalace }: InsightPanelProps) {
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [activeTopic, setActiveTopic] = useState<TopicKey>('overview');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { year, month, day, hour, gender } = chart.birthInfo;
 
-  // Keep refs in sync
-  useEffect(() => { messagesRef.current = messages; }, [messages]);
-  useEffect(() => { loadingRef.current = loading; }, [loading]);
-
-  // Auto-scroll
+  // Tải luận giải của lá số.
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  // Auto-generate 命格总览 on mount
-  useEffect(() => {
-    if (autoLoaded.current) return;
-    autoLoaded.current = true;
-    sendMessage(TOPIC_PROMPTS.overview, true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Inject palace analysis when palace selected
-  useEffect(() => {
-    if (!selectedPalace || selectedPalace.branch === lastPalaceBranch.current) return;
-    lastPalaceBranch.current = selectedPalace.branch;
-
-    const majorStars = selectedPalace.stars.filter(s => s.type === 'major');
-    const starDesc = majorStars.length > 0
-      ? majorStars.map(s => `${vi(s.name)}${s.siHua ? ' Hóa ' + vi(s.siHua) : ''}`).join(', ')
-      : 'vô chính diệu (mượn sao cung đối diện)';
-    const role = PALACE_ROLES[selectedPalace.name] ?? '';
-
-    const palaceName = `cung ${palaceVi(selectedPalace.name)}`;
-    const prompt = `Hãy tập trung phân tích 【${palaceName}】 (chủ về: ${role}), chính tinh của cung là ${starDesc}, trình bày theo cấu trúc sau:
-
-**【Định tính cung】**
-Ý nghĩa của ${palaceName} trong lá số, và nhận định tổng thể về cấu hình sao này.
-
-**【Luận chính tinh】**
-Chính tinh tại cung này luận theo hệ thống Nghê Hải Hạ, dẫn quan điểm cụ thể.
-
-**【Liên động tam phương tứ chính】**
-Ảnh hưởng của các cung tam phương tứ chính lên cung này.
-
-**【Lời khuyên thực tế】**
-Lời khuyên cụ thể dựa trên cung này.`;
-
-    sendMessage(prompt, true);
-  }, [selectedPalace]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 注入四化飞化分析
-  useEffect(() => {
-    if (!selectedSiHua) return;
-    const key = `${selectedSiHua.starName}-${selectedSiHua.siHua}-${selectedSiHua.view}`;
-    if (key === lastSiHuaKey.current) return;
-    lastSiHuaKey.current = key;
-
-    // 找出该星所在宫位
-    const palaceOfStar = chart.palaces.find(p =>
-      p.stars.some(s => s.name === selectedSiHua.starName)
-    );
-    const palaceName = palaceOfStar ? `cung ${palaceVi(palaceOfStar.name)}` : 'cung chưa rõ';
-    const viewLabel = selectedSiHua.view === 'daxian' ? 'Đại hạn' : 'Lưu niên';
-    const star = vi(selectedSiHua.starName);
-    const hua = `Hóa ${vi(selectedSiHua.siHua)}`;
-
-    const prompt = `Hãy phân tích ảnh hưởng phi hóa của 【${viewLabel} ${star} ${hua}】, trình bày theo cấu trúc sau:
-
-**【Ý nghĩa cơ bản của ${hua}】**
-Ý nghĩa cốt lõi của ${hua} trong hệ thống Nghê Hải Hạ, và ý nghĩa riêng của ${star} ${hua}.
-
-**【Ảnh hưởng tại cung】**
-${star} ${hua} rơi vào 【${palaceName}】: lĩnh vực cung này chủ quản bị ảnh hưởng thế nào, thầy Nghê luận ra sao.
-
-**【Đường phi hóa tam phương tứ chính】**
-Sau khi ${hua} nhập ${palaceName}, ảnh hưởng liên động lên tam phương tứ chính (cung đối và hai cung tam hợp).
-
-**【Ảnh hưởng vận hiện tại】**
-Trong khung thời gian ${viewLabel}, ${hua} này ảnh hưởng cụ thể thế nào đến vận gần đây của đương số.
-
-**【Lời khuyên thực tế】**
-Lời khuyên cụ thể, làm được, dựa trên Tứ Hóa này.`;
-
-    sendMessage(prompt, true);
-  }, [selectedSiHua]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const streamResponse = async (apiMessages: { role: 'user' | 'assistant'; content: string }[]) => {
-    try {
-      const res = await fetch('/api/interpret', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chart, messages: apiMessages }),
+    const ctrl = new AbortController();
+    setState({ status: 'loading' });
+    fetchReading({ year, month, day, hour, gender }, fetch, ctrl.signal)
+      .then(reading => setState({ status: 'ready', reading }))
+      .catch(err => {
+        if (ctrl.signal.aborted) return;
+        setState({ status: 'error', message: err instanceof Error ? err.message : 'Không tải được luận giải.' });
       });
-      if (res.status === 404) throw new Error('api-missing');
-      if (!res.ok) throw new Error(await res.text().catch(() => '') || 'request-failed');
-      if (!res.body) throw new Error('no-stream');
+    return () => ctrl.abort();
+  }, [year, month, day, hour, gender]);
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let assistantText = '';
+  // Bấm cung → chuyển sang chủ đề của cung đó.
+  useEffect(() => {
+    if (!selectedPalace) return;
+    const t = palaceTopic(selectedPalace.name);
+    if (t) setActiveTopic(t);
+  }, [selectedPalace]);
 
-      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+  // Đổi chủ đề thì cuộn lên đầu.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [activeTopic]);
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split('\n')) {
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') break;
-          try {
-            const delta = JSON.parse(data).delta?.text ?? '';
-            assistantText += delta;
-            setMessages(prev => {
-              const updated = [...prev];
-              updated[updated.length - 1] = { role: 'assistant', content: assistantText };
-              return updated;
-            });
-          } catch { /* skip */ }
-        }
-      }
-    } catch (e) {
-      const missing = e instanceof Error && e.message === 'api-missing';
-      setMessages(prev => [...prev, { role: 'assistant', content: missing ? 'Chưa có API giải đoán AI (/api/interpret). Lập lá số không cần API key.' : `Giải đoán thất bại, vui lòng thử lại sau.${e instanceof Error && e.message.startsWith('Chưa') ? '\n' + e.message : ''}` }]);
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  };
+  // Chính tinh đầu tiên của cung Mệnh trên lá số đang hiển thị, để đối chiếu với bộ dữ liệu.
+  const chartMingStar = useMemo(() => {
+    const ming = chart.palaces.find(p => p.name === '命宫');
+    return ming?.stars.find(s => s.type === 'major')?.name ?? null;
+  }, [chart]);
 
-  const sendMessage = (text: string, hidden = false) => {
-    if (!text.trim() || loadingRef.current) return;
-    loadingRef.current = true;
-    setLoading(true);
-
-    const userMsg: Message = { role: 'user', content: text, hidden };
-    // Capture current messages synchronously via ref (avoids stale closure)
-    const apiMessages = [...messagesRef.current, userMsg].map(m => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    setMessages(prev => [...prev, userMsg]);
-    setInput('');
-    streamResponse(apiMessages);
-  };
-
-  const handleTopicClick = (topicKey: string) => {
-    if (loadingRef.current) return;
-    setActiveTopic(topicKey);
-    sendMessage(TOPIC_PROMPTS[topicKey], true);
-  };
-
-  const handleSend = () => {
-    sendMessage(input);
-  };
+  const mismatch = state.status === 'ready' && state.reading.ms !== chartMingStar;
+  const topicLabel = TOPICS.find(t => t.key === activeTopic)?.label;
+  const palaceHint = selectedPalace && palaceTopic(selectedPalace.name) === activeTopic
+    ? `Cung ${palaceVi(selectedPalace.name)}`
+    : null;
 
   return (
     <div className="flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass">
 
-      {/* ── Topic buttons ── */}
-      <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--t-border)' }}>
-        <div className="grid grid-cols-6 gap-1">
+      {/* ── Chủ đề ── */}
+      <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--bdr-med)' }}>
+        <div className="flex gap-1 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
           {TOPICS.map(t => {
             const isActive = activeTopic === t.key;
             return (
               <button
                 key={t.key}
-                onClick={() => handleTopicClick(t.key)}
-                disabled={loading}
-                className="py-1.5 text-[10px] font-medium rounded-lg transition-all duration-150 disabled:opacity-40"
+                type="button"
+                onClick={(e) => {
+                  setActiveTopic(t.key);
+                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }}
+                aria-pressed={isActive}
+                className="whitespace-nowrap flex-shrink-0 px-3 sm:px-0 py-1.5 text-[11px] font-medium rounded-lg transition-all duration-150"
                 style={{
-                  background: isActive ? 'rgba(212,168,67,0.12)' : 'transparent',
-                  border: `1px solid ${isActive ? 'rgba(212,168,67,0.3)' : 'var(--t-border)'}`,
-                  color: isActive ? 'var(--t-gold)' : 'var(--t-faint)',
+                  background: isActive ? 'var(--ac-bg)' : 'transparent',
+                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
+                  color: isActive ? 'var(--ac)' : 'var(--tx-3)',
                 }}
               >
                 {t.label}
@@ -377,97 +113,53 @@ Lời khuyên cụ thể, làm được, dựa trên Tứ Hóa này.`;
         </div>
       </div>
 
-      {/* ── Messages ── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 min-h-0">
-
-        {/* Loading state before first message */}
-        {messages.length === 0 && (
+      {/* ── Nội dung ── */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-3 min-h-0">
+        {state.status === 'loading' && (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <div className="text-4xl mb-3" style={{ color: 'var(--t-gold)', opacity: 0.1 }}>✦</div>
-            <p className="text-[10px] animate-pulse" style={{ color: 'var(--t-faint)' }}>Đang luận giải mệnh cách…</p>
+            <div className="text-4xl mb-3" style={{ color: 'var(--ac)', opacity: 0.15 }}>✦</div>
+            <p className="text-[12px] animate-pulse" style={{ color: 'var(--tx-3)' }}>
+              Đang tra bộ dữ liệu luận giải… (lần đầu có thể mất vài giây)
+            </p>
           </div>
         )}
 
-        <AnimatePresence initial={false}>
-          {messages.map((msg, i) => {
-            if (msg.role === 'user' && msg.hidden) return null;
+        {state.status === 'error' && (
+          <div className="flex flex-col items-center justify-center h-full text-center px-4">
+            <p className="text-[13px] leading-relaxed" style={{ color: 'var(--tx-2)' }}>{state.message}</p>
+          </div>
+        )}
 
-            if (msg.role === 'user') {
-              return (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex justify-end"
-                >
-                  <div
-                    className="max-w-[85%] rounded-xl px-3 py-2 text-[11px]"
-                    style={{
-                      background: 'rgba(212,168,67,0.08)',
-                      border: '1px solid rgba(212,168,67,0.18)',
-                      color: 'var(--t-gold)',
-                    }}
-                  >
-                    {msg.content}
-                  </div>
-                </motion.div>
-              );
-            }
-
-            // Assistant message
-            const isLastMsg = i === messages.length - 1;
-            return (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <div
-                  className="text-[9px] tracking-widest mb-2 flex items-center gap-1.5"
-                  style={{ color: 'var(--t-faint)' }}
-                >
-                  <span style={{ color: 'var(--t-gold)', opacity: 0.4 }}>✦</span>
-                  Luận giải
-                </div>
-                <AiContent text={msg.content} streaming={loading && isLastMsg} />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+        {state.status === 'ready' && (
+          <>
+            <div className="text-[11px] tracking-widest mb-3 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
+              <span style={{ color: 'var(--ac)' }}>✦</span>
+              <span style={{ color: 'var(--ac)', fontWeight: 600 }}>{topicLabel}</span>
+              {palaceHint && <span>· {palaceHint}</span>}
+            </div>
+            {mismatch && (
+              <p className="text-[11px] mb-3 leading-relaxed rounded-lg px-2.5 py-2"
+                 style={{ color: 'var(--tx-2)', border: '1px solid var(--bdr-med)' }}>
+                Lưu ý: bộ dữ liệu ghi chính tinh cung Mệnh là {vi(state.reading.ms) || 'vô chính diệu'},
+                khác với lá số đang hiển thị ({vi(chartMingStar) || 'vô chính diệu'}). Luận giải có thể không khớp hoàn toàn.
+              </p>
+            )}
+            {state.reading.c[activeTopic]
+              ? <ReadingSections key={activeTopic} text={state.reading.c[activeTopic]} />
+              : <p className="text-[12px]" style={{ color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+          </>
+        )}
       </div>
 
-      {/* ── Input ── */}
-      <div className="flex-shrink-0 px-3 pb-3 pt-2" style={{ borderTop: '1px solid var(--t-border)' }}>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
-            placeholder="Hỏi thêm, ví dụ: Năm nay có nên đổi việc không?"
-            disabled={loading}
-            className="flex-1 rounded-lg px-3 py-2 text-[11px] focus:outline-none transition-colors"
-            style={{
-              background: 'var(--t-card)',
-              border: '1px solid var(--t-border)',
-              color: 'var(--t-text)',
-            }}
-          />
-          <button
-            onClick={handleSend}
-            disabled={loading || !input.trim()}
-            className="px-3 py-2 rounded-lg text-[11px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{
-              background: 'rgba(212,168,67,0.15)',
-              border: '1px solid rgba(212,168,67,0.25)',
-              color: 'var(--t-gold)',
-            }}
-          >
-            {loading ? '…' : 'Hỏi'}
-          </button>
-        </div>
+      {/* ── Nguồn ── */}
+      <div className="flex-shrink-0 px-3 py-2 text-[10px] leading-relaxed" style={{ borderTop: '1px solid var(--bdr-med)', color: 'var(--tx-3)' }}>
+        Nguyên văn tiếng Trung từ{' '}
+        <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer"
+           style={{ color: 'var(--ac)' }}>
+          Bộ dữ liệu luận giải v4.0
+        </a>{' '}
+        (王多鱼AI, CC BY 4.0), không dùng AI. Muốn đọc tiếng Việt, dùng chức năng Dịch của trình duyệt.
       </div>
-
     </div>
   );
 }

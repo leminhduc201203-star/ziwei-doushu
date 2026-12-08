@@ -28,7 +28,7 @@ export default function ChartPage() {
         <p style={{ color: '#888', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
           Nhập ngày giờ sinh, bộ máy an sao mã nguồn mở sẽ lập lá số ngay.
           <br />
-          Bấm vào một cung để AI luận giải cung đó.
+          Bấm vào một cung để xem luận giải của cung đó.
         </p>
         <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
       </main>
