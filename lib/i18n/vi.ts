@@ -26,7 +26,7 @@ export const VI_TERMS: Record<string, string> = {
   天才: 'Thiên Tài', 天寿: 'Thiên Thọ', 天官: 'Thiên Quan', 天福: 'Thiên Phúc',
   天哭: 'Thiên Khốc', 天虚: 'Thiên Hư', 天月: 'Thiên Nguyệt', 阴煞: 'Âm Sát',
   解神: 'Giải Thần', 天巫: 'Thiên Vu', 华盖: 'Hoa Cái', 孤辰: 'Cô Thần', 寡宿: 'Quả Tú',
-  蜚廉: 'Phi Liêm', 破碎: 'Phá Toái', 天空: 'Thiên Không', 截路: 'Triệt Lộ',
+  蜚廉: 'Phi Liêm', 破碎: 'Phá Toái', 天空: 'Thiên Không', 截路: 'Triệt Lộ', 副截: 'Phó Triệt', 副旬: 'Phó Tuần',
   空亡: 'Không Vong', 旬空: 'Tuần Không', 截空: 'Triệt Không', 旬中: 'Tuần Trung',
   天伤: 'Thiên Thương', 天使: 'Thiên Sứ', 天德: 'Thiên Đức', 月德: 'Nguyệt Đức',
   年解: 'Niên Giải', 天厨: 'Thiên Trù', 劫杀: 'Kiếp Sát', 龙德: 'Long Đức',
