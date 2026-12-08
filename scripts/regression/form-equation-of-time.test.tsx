@@ -20,9 +20,14 @@ function formAt(overrides: Partial<BirthFormState> = {}): BirthFormState {
 const pick = (birth: ReturnType<typeof formToBirthInfo>) => ({
   year: birth.year, month: birth.month, day: birth.day, hour: birth.hour,
 });
+// Giao diện đã dịch sang tiếng Việt: đổi chi chữ Hán sang tên Việt để so khớp,
+// và bỏ các comment <!-- --> mà React chèn giữa các đoạn text.
+const BRANCH_VI: Record<string, string> = { 子: 'Tý', 巳: 'Tỵ', 午: 'Ngọ', 亥: 'Hợi' };
 const render = (form: BirthFormState) => renderToStaticMarkup(
   React.createElement(BirthForm, { initialData: form, onSubmit: () => {} }),
-);
+).replace(/<!-- -->/g, '')
+  .replace(/>Giờ (Tý|Tỵ|Ngọ|Hợi)</g, (_, b) => `>${Object.keys(BRANCH_VI).find(k => BRANCH_VI[k] === b)}时<`)
+  .replace(/Tổng chênh lệch (\S+) phút/g, '总时差 $1 分钟');
 const cases = [
   {
     label: '正均时差约 +16.36 分钟：10:50 → 11:06，巳时跨入午时',

@@ -1,6 +1,7 @@
 import type { BirthFormState } from '@/components/BirthForm';
 import type { BirthInfo } from './types';
 import { calculateTrueSolarTime, resolveZiweiDayOffset, shiftGregorianDate } from './true-solar-time';
+import { provinceUtcOffset } from './cities';
 
 function isValidLongitude(longitude: number): boolean {
   return longitude >= -180 && longitude <= 180;
@@ -15,6 +16,8 @@ export function formToTrueSolarTime(form: Pick<BirthFormState, 'year' | 'month' 
     clockHour: parseInt(form.clockHour) || 0,
     clockMinute: parseInt(form.clockMinute) || 0,
     longitude: form.province ? form.longitude : undefined,
+    // Tỉnh/thành Việt Nam: giờ đồng hồ là UTC+7; nơi khác giữ mặc định giờ Bắc Kinh.
+    utcOffsetMinutes: form.province ? provinceUtcOffset(form.province) : undefined,
   });
 }
 
