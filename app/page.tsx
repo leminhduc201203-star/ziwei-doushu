@@ -112,7 +112,7 @@ const FEATURES = [
   {
     tag: 'AI luận giải',
     title: 'Luận giải sâu\nkhông chỉ tính toán',
-    subtitle: 'Tri thức hệ thống Nghê Hải Hạ × Claude AI',
+    subtitle: 'Tri thức hệ thống Nghê Hải Hạ × AI',
     points: [
       'Phân tích mệnh cách: từ chính tinh cung Mệnh, kết hợp tam phương tứ chính, nhận định toàn diện tính cách và cách cục cuộc đời',
       'Luận sáu phương diện: sự nghiệp, tình cảm hôn nhân, tài vận, sức khỏe, gia đình, duyên con cái',

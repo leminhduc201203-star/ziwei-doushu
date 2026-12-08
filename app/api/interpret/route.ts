@@ -5,7 +5,7 @@
  */
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import { chartToText } from '@/lib/ai/chart-context';
-import { streamClaude, sanitizeMessages, hasCredentials, MISSING_KEY_MESSAGE } from '@/lib/ai/claude';
+import { streamAI, sanitizeMessages, hasCredentials, MISSING_KEY_MESSAGE } from '@/lib/ai/stream';
 import { INTERPRET_INSTRUCTIONS } from '@/lib/ai/prompts';
 
 export const runtime = 'nodejs';
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const messages = sanitizeMessages(body.messages);
   if (!messages) return text('Thiếu câu hỏi.', 400);
 
-  return streamClaude({
+  return streamAI({
     instructions: INTERPRET_INSTRUCTIONS,
     context: chartToText(body.chart),
     messages,

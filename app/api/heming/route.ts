@@ -5,7 +5,7 @@
  */
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import { chartToText } from '@/lib/ai/chart-context';
-import { streamClaude, hasCredentials, MISSING_KEY_MESSAGE } from '@/lib/ai/claude';
+import { streamAI, hasCredentials, MISSING_KEY_MESSAGE } from '@/lib/ai/stream';
 import { HEMING_INSTRUCTIONS } from '@/lib/ai/prompts';
 
 export const runtime = 'nodejs';
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     ? `Câu hỏi về cặp lá số này: ${question}\n\nHãy trả lời thẳng vào câu hỏi, nêu căn cứ trên cả hai lá số, chia thành vài mục có tiêu đề dạng **【…】**.`
     : 'Hãy xem hợp hai lá số này theo cấu trúc đã nêu.';
 
-  return streamClaude({
+  return streamAI({
     instructions: HEMING_INSTRUCTIONS,
     context: `${chartToText(chartA, 'LÁ SỐ NGƯỜI A')}\n\n${chartToText(chartB, 'LÁ SỐ NGƯỜI B')}`,
     messages: [{ role: 'user', content: ask }],

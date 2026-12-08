@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <li>Nhà cung cấp dịch vụ thanh toán: xử lý thanh toán đơn hàng</li>
         <li>Nhà cung cấp dịch vụ SMS: gửi mã xác minh</li>
         <li>Nhà cung cấp hạ tầng đám mây (như Vercel / Cloudflare / GitHub): vận hành kỹ thuật</li>
-        <li>Dịch vụ AI luận giải (Anthropic Claude): xử lý các câu hỏi bạn gửi kèm dữ liệu lá số</li>
+        <li>Dịch vụ AI luận giải (Anthropic Claude hoặc Google Gemini, tùy cấu hình): xử lý các câu hỏi bạn gửi kèm dữ liệu lá số. Lưu ý: ở gói miễn phí của Gemini, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và người duyệt của Google có thể đọc nội dung đó.</li>
         <li>Yêu cầu hợp pháp của cơ quan tư pháp hoặc nhà nước theo quy định pháp luật</li>
       </ul>
 
