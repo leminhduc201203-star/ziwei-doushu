@@ -75,3 +75,10 @@ async function geminiTests() {
   console.log('reading-translate (gemini): ok');
 }
 geminiTests().catch(e => { console.error(e); process.exit(1); });
+
+import { stripHan } from '../../lib/reading/translate-ai';
+assert.equal(stripHan('gọi là “tước lộc v荣昌 (vinh xương)”, ý là'), 'gọi là “tước lộc vinh xương”, ý là');
+assert.equal(stripHan('sao Thiên Phủ (天府) miếu vượng'), 'sao Thiên Phủ miếu vượng');
+assert.equal(stripHan('**【Tổng quan】**'), '**【Tổng quan】**');
+assert.equal(stripHan('còn sót 荣 chữ'), 'còn sót chữ');
+console.log('reading-translate (stripHan): ok');

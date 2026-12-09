@@ -2,6 +2,9 @@
 import type { BirthInfo } from '@/lib/ziwei/types';
 import { VI_TABLE_VERSION } from './vi-table-version';
 
+/** Tăng khi đổi cách dịch bằng Gemini, để bỏ bản dịch cũ đã lưu đệm trên CDN. */
+const AI_TRANSLATE_VERSION = 2;
+
 export type TopicKey =
   | 'overview' | 'personality' | 'love' | 'career' | 'wealth' | 'health' | 'family'
   | 'children' | 'move' | 'friends' | 'home' | 'spirit' | 'parents';
@@ -84,7 +87,7 @@ export async function fetchTopicVi(
 ): Promise<{ text: string; complete: boolean }> {
   const qs = new URLSearchParams({
     year: String(info.year), month: String(info.month), day: String(info.day),
-    hour: String(info.hour), gender: info.gender, topic, t: VI_TABLE_VERSION,
+    hour: String(info.hour), gender: info.gender, topic, t: `${VI_TABLE_VERSION}-${AI_TRANSLATE_VERSION}`,
   });
   const res = await fetchImpl(`/api/reading/vi?${qs}`, { signal });
   const body = await res.json().catch(() => null);

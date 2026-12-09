@@ -17,6 +17,19 @@ Quy tắc:
 - Dấu ngoặc trích dẫn 「」 đổi thành “ ”.
 - Trả về một mảng JSON các chuỗi, đúng số phần tử và đúng thứ tự các đoạn đầu vào.`;
 
+/**
+ * Gỡ chữ Hán Gemini đôi khi để sót, ví dụ “tước lộc v荣昌 (vinh xương)” → “tước lộc vinh xương”.
+ * Chữ Hán đứng trước phần âm Hán-Việt trong ngoặc thì lấy phần trong ngoặc; còn lại thì bỏ.
+ */
+export function stripHan(s: string): string {
+  return s
+    .replace(/([A-Za-zÀ-ỹĐđ]*)[㐀-鿿]+\s*[(（]([^)）]*)[)）]/g, (_m, pre: string, viet: string) =>
+      pre && !viet.toLowerCase().startsWith(pre.toLowerCase()) ? `${pre} ${viet}` : viet)
+    .replace(/\s*[(（][㐀-鿿\s]+[)）]/g, '')
+    .replace(/[㐀-鿿]+/g, '')
+    .replace(/ {2,}/g, ' ');
+}
+
 /** Dịch các đoạn tiếng Trung; trả về mảng cùng độ dài. */
 export async function translateWithGemini(paragraphs: string[]): Promise<string[]> {
   if (!paragraphs.length) return [];
@@ -36,7 +49,7 @@ export async function translateWithGemini(paragraphs: string[]): Promise<string[
   ].join('\n');
   const out = await geminiStringArray(SYSTEM, user);
   if (out.length !== paragraphs.length) throw new Error('bad-length');
-  return out;
+  return out.map(stripHan);
 }
 
 /**
