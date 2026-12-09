@@ -39,7 +39,9 @@ export default function PrivacyPage() {
         <li>Nhà cung cấp dịch vụ thanh toán: xử lý thanh toán đơn hàng</li>
         <li>Nhà cung cấp dịch vụ SMS: gửi mã xác minh</li>
         <li>Nhà cung cấp hạ tầng đám mây (như Vercel / Cloudflare / GitHub): vận hành kỹ thuật</li>
-        <li>Trang không gửi dữ liệu lá số cho bất kỳ dịch vụ AI nào. Lá số được lập ngay trong trình duyệt; để tra luận giải, máy chủ chỉ nhận ngày sinh dương lịch, giờ sinh (theo 12 canh giờ) và giới tính, rồi tải file dữ liệu công khai của năm sinh tương ứng từ GitHub.</li>
+        <li>Lá số được lập ngay trong trình duyệt. Để tra luận giải, máy chủ chỉ nhận ngày sinh dương lịch, giờ sinh (theo 12 canh giờ) và giới tính, rồi tải file dữ liệu công khai của năm sinh tương ứng từ GitHub.</li>
+        <li>Phần luận giải chưa có bản dịch sẵn được gửi (không kèm thông tin cá nhân) cho Google Gemini để dịch sang tiếng Việt.</li>
+        <li>Khi bạn dùng ô “Hỏi thêm về lá số”, câu hỏi cùng dữ liệu lá số (không gồm họ tên) và bài luận giải được gửi cho Google Gemini để trả lời. Ở gói miễn phí, Google có thể dùng nội dung này để cải thiện dịch vụ; đừng nhập thông tin nhạy cảm.</li>
         <li>Yêu cầu hợp pháp của cơ quan tư pháp hoặc nhà nước theo quy định pháp luật</li>
       </ul>
 

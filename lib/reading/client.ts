@@ -9,18 +9,10 @@ export type TopicKey =
 export interface Reading {
   k: string;
   ms: string | null;
-  c: Record<TopicKey, string>;
-  /** Bản tiếng Việt ghép từ bảng câu khung đã dịch; đoạn chưa dịch vẫn là tiếng Trung. */
-  vi?: Record<TopicKey, string>;
-  /** Tỷ lệ đoạn văn đã có bản dịch (0–1). */
-  viCoverage?: number;
-}
-
-export type ReadingLang = 'vi' | 'zh';
-
-/** Nội dung của một chủ đề theo ngôn ngữ đã chọn. */
-export function topicText(r: Reading, topic: TopicKey, lang: ReadingLang): string {
-  return (lang === 'vi' && r.vi?.[topic]) || r.c[topic] || '';
+  /** Bản tiếng Việt từ bảng dịch sẵn (đoạn chưa dịch bị bỏ). */
+  vi: Record<TopicKey, string>;
+  /** Chủ đề đã dịch đủ hay chưa; chưa đủ thì gọi fetchTopicVi để lấy bản đầy đủ. */
+  viComplete: Record<TopicKey, boolean>;
 }
 
 export const TOPICS: { key: TopicKey; label: string }[] = [
@@ -54,7 +46,7 @@ export async function fetchReading(
 ): Promise<Reading> {
   const res = await fetchImpl(readingUrl(info), { signal });
   const body = await res.json().catch(() => null);
-  if (!res.ok || !body?.c) throw new Error(body?.error || 'Không tải được luận giải, hãy thử lại.');
+  if (!res.ok || !body?.vi) throw new Error(body?.error || 'Không tải được luận giải, hãy thử lại.');
   return body as Reading;
 }
 
@@ -81,4 +73,21 @@ export function splitSections(text: string): Section[] {
   }
   if (current.title || current.paragraphs.length) sections.push(current);
   return sections;
+}
+
+/** Bản tiếng Việt đầy đủ của một chủ đề (phần thiếu do Gemini dịch, máy chủ lưu đệm). */
+export async function fetchTopicVi(
+  info: Pick<BirthInfo, 'year' | 'month' | 'day' | 'hour' | 'gender'>,
+  topic: TopicKey,
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
+): Promise<{ text: string; complete: boolean }> {
+  const qs = new URLSearchParams({
+    year: String(info.year), month: String(info.month), day: String(info.day),
+    hour: String(info.hour), gender: info.gender, topic, t: VI_TABLE_VERSION,
+  });
+  const res = await fetchImpl(`/api/reading/vi?${qs}`, { signal });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || typeof body?.text !== 'string') throw new Error(body?.error || 'Không tải được bản dịch.');
+  return { text: body.text, complete: Boolean(body.complete) };
 }

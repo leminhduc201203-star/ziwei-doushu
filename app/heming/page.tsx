@@ -5,8 +5,8 @@ import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import ReadingSections from '@/components/ReadingSections';
 import { formToBirthInfo } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
-import { fetchReading, topicText, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
-import ReadingLangToggle, { useReadingLang } from '@/components/ReadingLangToggle';
+import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import { useTopicVi } from '@/components/useTopicVi';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
 
@@ -31,7 +31,6 @@ export default function HemingPage() {
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [topic, setTopic] = useState<TopicKey>('love');
-  const [lang, setLang] = useReadingLang();
   const analysisRef = useRef<HTMLDivElement>(null);
 
   // ─── 起盘（单次调用，返回 chart 给统一流程使用）──────────
@@ -239,7 +238,6 @@ export default function HemingPage() {
                   );
                 })}
                 <div style={{ flex: 1 }} />
-                <ReadingLangToggle lang={lang} onChange={setLang} />
                 <button
                   type="button"
                   onClick={() => runAnalysis()}
@@ -257,9 +255,7 @@ export default function HemingPage() {
                       Người {who === 'A' ? 'thứ nhất' : 'thứ hai'} — {who}
                       {c?.birthInfo.name ? ` · ${c.birthInfo.name}` : ''}
                     </div>
-                    {topicText(r, topic, lang)
-                      ? <ReadingSections key={topic + lang} text={topicText(r, topic, lang)} lang={lang} />
-                      : <p style={{ fontSize: '13px', color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+                    <TopicColumn chart={c} reading={r} topic={topic} />
                   </div>
                 ))}
               </div>
@@ -269,8 +265,8 @@ export default function HemingPage() {
                 <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer" style={{ color: 'var(--ac)' }}>
                   Bộ dữ liệu luận giải v4.0
                 </a>{' '}
-                (王多鱼AI, CC BY 4.0), không dùng AI. Đây là luận giải riêng của từng người đặt cạnh nhau,
-                bộ dữ liệu không có bài luận hợp duyên cho cặp đôi. Bản tiếng Việt do Claude dịch sẵn một lần từ nguyên văn; đoạn chưa dịch giữ tiếng Trung.
+                (王多鱼AI, CC BY 4.0). Đây là luận giải riêng của từng người đặt cạnh nhau,
+                bộ dữ liệu không có bài luận hợp duyên cho cặp đôi. Bản tiếng Việt: phần lớn dịch sẵn, phần còn lại dịch tự động bằng Gemini.
               </p>
             </>
           )}
@@ -283,5 +279,20 @@ export default function HemingPage() {
         }
       `}</style>
     </div>
+  );
+}
+
+/** Nội dung tiếng Việt một chủ đề của một người (tự dịch nốt phần thiếu). */
+function TopicColumn({ chart, reading, topic }: { chart: ZiweiChart | null; reading: Reading; topic: TopicKey }) {
+  const info = chart ? chart.birthInfo : null;
+  const { text, pending, failed } = useTopicVi(info, reading, topic);
+  return (
+    <>
+      {pending && <p style={{ fontSize: '11px', color: 'var(--tx-3)', marginBottom: '8px' }}>Đang dịch nốt phần còn lại…</p>}
+      {failed && !pending && <p style={{ fontSize: '11px', color: 'var(--tx-3)', marginBottom: '8px' }}>Chưa dịch được một số đoạn nên tạm ẩn; mở lại sau ít phút.</p>}
+      {text.trim()
+        ? <ReadingSections key={topic + text.length} text={text} />
+        : !pending && <p style={{ fontSize: '13px', color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+    </>
   );
 }

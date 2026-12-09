@@ -112,7 +112,7 @@ const FEATURES = [
   {
     tag: 'Luận giải',
     title: 'Luận giải sâu\nkhông chỉ tính toán',
-    subtitle: 'Bộ dữ liệu luận giải v4.0 · không dùng AI',
+    subtitle: 'Bộ dữ liệu luận giải v4.0 · hỏi thêm bằng Gemini',
     points: [
       'Luận giải lấy nguyên văn từ bộ dữ liệu 674.976 lá số của dự án gốc, cùng một ngày giờ sinh luôn cho cùng một kết quả',
       '13 chủ đề: mệnh cách, tính cách, tình cảm, sự nghiệp, tài lộc, sức khỏe, anh em, con cái, xuất ngoại, bạn bè, nhà đất, phúc đức, cha mẹ',

@@ -34,3 +34,44 @@ for (const [k, v] of Object.entries(T)) {
 }
 
 console.log('reading-translate: ok');
+
+// Dịch nốt bằng Gemini (giả lập fetch): đoạn thiếu được dịch, đoạn có sẵn giữ bản dịch sẵn.
+import { translateTopicFull } from '../../lib/reading/translate-ai';
+
+async function geminiTests() {
+  const realFetch = globalThis.fetch;
+  const topic = `**【命格总览】**\n\n完全没有的句子，没有翻译。\n\n${a}`;
+  let calls = 0;
+  let sentBody = '';
+  globalThis.fetch = (async (_url: unknown, init?: { body?: string }) => {
+    calls++;
+    sentBody = String(init?.body ?? '');
+    const payload = { candidates: [{ content: { parts: [{ text: JSON.stringify(['Câu hoàn toàn mới, đã dịch.']) }] } }] };
+    return new Response(JSON.stringify(payload), { status: 200 });
+  }) as typeof fetch;
+
+  delete process.env.GEMINI_API_KEY;
+  const noKey = await translateTopicFull(topic, { ...T, ...table2 });
+  assert.equal(noKey.complete, false);
+  assert.ok(!/完全/.test(noKey.text), 'không được còn tiếng Trung khi thiếu khóa');
+  assert.match(noKey.text, /Thiên Cơ/);
+  assert.equal(calls, 0);
+
+  process.env.GEMINI_API_KEY = 'test-key-not-real';
+  const ok = await translateTopicFull(topic, { ...T, ...table2 });
+  assert.equal(ok.complete, true);
+  assert.equal(calls, 1);
+  assert.match(sentBody, /完全没有的句子/);
+  assert.equal(ok.text, '**【Tổng quan mệnh cách】**\n\nCâu hoàn toàn mới, đã dịch.\n\n  Thiên Cơ (miếu vượng): sao trí tuệ.');
+
+  // Gemini trả sai số phần tử → coi là lỗi, đoạn thiếu bị ẩn.
+  globalThis.fetch = (async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[]' }] } }] }), { status: 200 })) as typeof fetch;
+  const bad = await translateTopicFull(topic, { ...T, ...table2 });
+  assert.equal(bad.complete, false);
+  assert.ok(!/[㐀-鿿]/.test(bad.text.replace(/【.*?】/g, '')));
+
+  globalThis.fetch = realFetch;
+  delete process.env.GEMINI_API_KEY;
+  console.log('reading-translate (gemini): ok');
+}
+geminiTests().catch(e => { console.error(e); process.exit(1); });

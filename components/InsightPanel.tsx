@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { TimeView } from './TimeNav';
 import { vi, palaceVi } from '@/lib/i18n/vi';
-import { fetchReading, topicText, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
 import ReadingSections from './ReadingSections';
-import ReadingLangToggle, { useReadingLang } from './ReadingLangToggle';
+import { useTopicVi } from './useTopicVi';
 
 /**
  * Khung luận giải: lấy nguyên văn từ "Bộ dữ liệu luận giải v4.0" của repo gốc
@@ -43,7 +43,6 @@ type State =
 export default function InsightPanel({ chart, selectedPalace }: InsightPanelProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [activeTopic, setActiveTopic] = useState<TopicKey>('overview');
-  const [lang, setLang] = useReadingLang();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { year, month, day, hour, gender } = chart.birthInfo;
 
@@ -77,6 +76,9 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
     const ming = chart.palaces.find(p => p.name === '命宫');
     return ming?.stars.find(s => s.type === 'major')?.name ?? null;
   }, [chart]);
+
+  const reading = state.status === 'ready' ? state.reading : null;
+  const topicVi = useTopicVi(reading ? { year, month, day, hour, gender } : null, reading, activeTopic);
 
   const mismatch = state.status === 'ready' && state.reading.ms !== chartMingStar;
   const topicLabel = TOPICS.find(t => t.key === activeTopic)?.label;
@@ -138,8 +140,6 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
               <span style={{ color: 'var(--ac)' }}>✦</span>
               <span className="tracking-widest" style={{ color: 'var(--ac)', fontWeight: 600 }}>{topicLabel}</span>
               {palaceHint && <span className="tracking-widest">· {palaceHint}</span>}
-              <span style={{ flex: 1 }} />
-              <ReadingLangToggle lang={lang} onChange={setLang} />
             </div>
             {mismatch && (
               <p className="text-[11px] mb-3 leading-relaxed rounded-lg px-2.5 py-2"
@@ -148,9 +148,19 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
                 khác với lá số đang hiển thị ({vi(chartMingStar) || 'vô chính diệu'}). Luận giải có thể không khớp hoàn toàn.
               </p>
             )}
-            {topicText(state.reading, activeTopic, lang)
-              ? <ReadingSections key={activeTopic + lang} text={topicText(state.reading, activeTopic, lang)} lang={lang} />
-              : <p className="text-[12px]" style={{ color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+            {topicVi.pending && (
+              <p className="text-[11px] mb-3 animate-pulse" style={{ color: 'var(--tx-3)' }}>
+                Đang dịch nốt phần còn lại của mục này…
+              </p>
+            )}
+            {topicVi.failed && !topicVi.pending && (
+              <p className="text-[11px] mb-3" style={{ color: 'var(--tx-3)' }}>
+                Chưa dịch được một số đoạn của mục này nên tạm ẩn; mở lại sau ít phút để xem đầy đủ.
+              </p>
+            )}
+            {topicVi.text.trim()
+              ? <ReadingSections key={activeTopic + topicVi.text.length} text={topicVi.text} />
+              : !topicVi.pending && <p className="text-[12px]" style={{ color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
           </>
         )}
       </div>
@@ -162,7 +172,7 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
            style={{ color: 'var(--ac)' }}>
           Bộ dữ liệu luận giải v4.0
         </a>{' '}
-        (王多鱼AI, CC BY 4.0), không dùng AI. Bản tiếng Việt do Claude dịch sẵn một lần từ nguyên văn; đoạn chưa dịch giữ tiếng Trung, bấm “中文 gốc” để đối chiếu.
+        (王多鱼AI, CC BY 4.0), dịch sang tiếng Việt: phần lớn dịch sẵn, phần còn lại dịch tự động bằng Gemini.
       </div>
     </div>
   );
