@@ -16,11 +16,11 @@ function Inline({ text }: { text: string }) {
 }
 
 /** Mỗi mục 【…】 của một chủ đề hiện thành một thẻ riêng, có đánh số. */
-export default function ReadingSections({ text, fontSize = 13 }: { text: string; fontSize?: number }) {
+export default function ReadingSections({ text, fontSize = 13, lang = 'zh' }: { text: string; fontSize?: number; lang?: 'vi' | 'zh' }) {
   const sections = splitSections(text);
   if (!sections.length) return null;
   return (
-    <div lang="zh-CN" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div lang={lang === 'vi' ? 'vi' : 'zh-CN'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {sections.map((s, i) => (
         <section
           key={i}

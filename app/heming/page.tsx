@@ -5,7 +5,8 @@ import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import ReadingSections from '@/components/ReadingSections';
 import { formToBirthInfo } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
-import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import { fetchReading, topicText, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import ReadingLangToggle, { useReadingLang } from '@/components/ReadingLangToggle';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
 
@@ -30,6 +31,7 @@ export default function HemingPage() {
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [topic, setTopic] = useState<TopicKey>('love');
+  const [lang, setLang] = useReadingLang();
   const analysisRef = useRef<HTMLDivElement>(null);
 
   // ─── 起盘（单次调用，返回 chart 给统一流程使用）──────────
@@ -237,6 +239,7 @@ export default function HemingPage() {
                   );
                 })}
                 <div style={{ flex: 1 }} />
+                <ReadingLangToggle lang={lang} onChange={setLang} />
                 <button
                   type="button"
                   onClick={() => runAnalysis()}
@@ -254,20 +257,20 @@ export default function HemingPage() {
                       Người {who === 'A' ? 'thứ nhất' : 'thứ hai'} — {who}
                       {c?.birthInfo.name ? ` · ${c.birthInfo.name}` : ''}
                     </div>
-                    {r.c[topic]
-                      ? <ReadingSections key={topic} text={r.c[topic]} />
+                    {topicText(r, topic, lang)
+                      ? <ReadingSections key={topic + lang} text={topicText(r, topic, lang)} lang={lang} />
                       : <p style={{ fontSize: '13px', color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
                   </div>
                 ))}
               </div>
 
               <p style={{ marginTop: '20px', fontSize: '11px', lineHeight: 1.7, color: 'var(--tx-3)' }}>
-                Nguyên văn tiếng Trung từ{' '}
+                Nội dung từ{' '}
                 <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer" style={{ color: 'var(--ac)' }}>
                   Bộ dữ liệu luận giải v4.0
                 </a>{' '}
                 (王多鱼AI, CC BY 4.0), không dùng AI. Đây là luận giải riêng của từng người đặt cạnh nhau,
-                bộ dữ liệu không có bài luận hợp duyên cho cặp đôi. Muốn đọc tiếng Việt, dùng chức năng Dịch của trình duyệt.
+                bộ dữ liệu không có bài luận hợp duyên cho cặp đôi. Bản tiếng Việt do Claude dịch sẵn một lần từ nguyên văn; đoạn chưa dịch giữ tiếng Trung.
               </p>
             </>
           )}

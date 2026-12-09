@@ -1,5 +1,6 @@
 /** Phía trình duyệt: tải luận giải từ /api/reading và tách nội dung thành từng đoạn. */
 import type { BirthInfo } from '@/lib/ziwei/types';
+import { VI_TABLE_VERSION } from './vi-table-version';
 
 export type TopicKey =
   | 'overview' | 'personality' | 'love' | 'career' | 'wealth' | 'health' | 'family'
@@ -9,6 +10,17 @@ export interface Reading {
   k: string;
   ms: string | null;
   c: Record<TopicKey, string>;
+  /** Bản tiếng Việt ghép từ bảng câu khung đã dịch; đoạn chưa dịch vẫn là tiếng Trung. */
+  vi?: Record<TopicKey, string>;
+  /** Tỷ lệ đoạn văn đã có bản dịch (0–1). */
+  viCoverage?: number;
+}
+
+export type ReadingLang = 'vi' | 'zh';
+
+/** Nội dung của một chủ đề theo ngôn ngữ đã chọn. */
+export function topicText(r: Reading, topic: TopicKey, lang: ReadingLang): string {
+  return (lang === 'vi' && r.vi?.[topic]) || r.c[topic] || '';
 }
 
 export const TOPICS: { key: TopicKey; label: string }[] = [
@@ -30,7 +42,7 @@ export const TOPICS: { key: TopicKey; label: string }[] = [
 export function readingUrl(info: Pick<BirthInfo, 'year' | 'month' | 'day' | 'hour' | 'gender'>): string {
   const qs = new URLSearchParams({
     year: String(info.year), month: String(info.month), day: String(info.day),
-    hour: String(info.hour), gender: info.gender,
+    hour: String(info.hour), gender: info.gender, t: VI_TABLE_VERSION,
   });
   return `/api/reading?${qs}`;
 }

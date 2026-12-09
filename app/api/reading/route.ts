@@ -1,9 +1,15 @@
 /**
  * GET /api/reading?year=1990&month=1&day=1&hour=0&gender=male
  * Trả về 13 chủ đề luận giải của lá số, lấy nguyên văn từ bộ dữ liệu v4.0 của repo gốc.
- * Không gọi AI, không cần khóa API. Kết quả cố định nên được CDN lưu đệm lâu dài.
+ * Kèm bản tiếng Việt (trường vi): ghép từ bảng câu khung đã dịch sẵn (lib/reading/vi-table.json),
+ * đoạn nào chưa có bản dịch thì giữ tiếng Trung. Không gọi AI, không cần khóa API.
+ * Kết quả cố định nên được CDN lưu đệm lâu dài; tham số t (phiên bản bảng dịch) để làm mới bộ đệm.
  */
-import { DatasetRangeError, lookupReading, validateLookup } from '@/lib/reading/dataset';
+import { DatasetRangeError, lookupReading, validateLookup, TOPIC_KEYS, type TopicKey } from '@/lib/reading/dataset';
+import { translateText } from '@/lib/reading/template';
+import viTable from '@/lib/reading/vi-table.json';
+
+const TABLE = viTable as Record<string, string>;
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -36,7 +42,15 @@ export async function GET(req: Request) {
   try {
     const record = await lookupReading(input);
     if (!record) return json({ error: 'Không tìm thấy lá số này trong bộ dữ liệu.' }, 404);
-    return json(record, 200, true);
+    const vi = {} as Record<TopicKey, string>;
+    let done = 0, total = 0;
+    for (const t of TOPIC_KEYS) {
+      const r = translateText(record.c[t], TABLE);
+      vi[t] = r.text;
+      done += r.done;
+      total += r.total;
+    }
+    return json({ ...record, vi, viCoverage: total ? done / total : 1 }, 200, true);
   } catch (err) {
     console.error('[reading]', err);
     return json({ error: 'Không tải được dữ liệu luận giải, hãy thử lại sau.' }, 502);

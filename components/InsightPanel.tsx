@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { TimeView } from './TimeNav';
 import { vi, palaceVi } from '@/lib/i18n/vi';
-import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
+import { fetchReading, topicText, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
 import ReadingSections from './ReadingSections';
+import ReadingLangToggle, { useReadingLang } from './ReadingLangToggle';
 
 /**
  * Khung luận giải: lấy nguyên văn từ "Bộ dữ liệu luận giải v4.0" của repo gốc
@@ -42,6 +43,7 @@ type State =
 export default function InsightPanel({ chart, selectedPalace }: InsightPanelProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [activeTopic, setActiveTopic] = useState<TopicKey>('overview');
+  const [lang, setLang] = useReadingLang();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { year, month, day, hour, gender } = chart.birthInfo;
 
@@ -132,10 +134,12 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
 
         {state.status === 'ready' && (
           <>
-            <div className="text-[11px] tracking-widest mb-3 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
+            <div className="text-[11px] mb-3 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
               <span style={{ color: 'var(--ac)' }}>✦</span>
-              <span style={{ color: 'var(--ac)', fontWeight: 600 }}>{topicLabel}</span>
-              {palaceHint && <span>· {palaceHint}</span>}
+              <span className="tracking-widest" style={{ color: 'var(--ac)', fontWeight: 600 }}>{topicLabel}</span>
+              {palaceHint && <span className="tracking-widest">· {palaceHint}</span>}
+              <span style={{ flex: 1 }} />
+              <ReadingLangToggle lang={lang} onChange={setLang} />
             </div>
             {mismatch && (
               <p className="text-[11px] mb-3 leading-relaxed rounded-lg px-2.5 py-2"
@@ -144,8 +148,8 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
                 khác với lá số đang hiển thị ({vi(chartMingStar) || 'vô chính diệu'}). Luận giải có thể không khớp hoàn toàn.
               </p>
             )}
-            {state.reading.c[activeTopic]
-              ? <ReadingSections key={activeTopic} text={state.reading.c[activeTopic]} />
+            {topicText(state.reading, activeTopic, lang)
+              ? <ReadingSections key={activeTopic + lang} text={topicText(state.reading, activeTopic, lang)} lang={lang} />
               : <p className="text-[12px]" style={{ color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
           </>
         )}
@@ -153,12 +157,12 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
 
       {/* ── Nguồn ── */}
       <div className="flex-shrink-0 px-3 py-2 text-[10px] leading-relaxed" style={{ borderTop: '1px solid var(--bdr-med)', color: 'var(--tx-3)' }}>
-        Nguyên văn tiếng Trung từ{' '}
+        Nội dung từ{' '}
         <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer"
            style={{ color: 'var(--ac)' }}>
           Bộ dữ liệu luận giải v4.0
         </a>{' '}
-        (王多鱼AI, CC BY 4.0), không dùng AI. Muốn đọc tiếng Việt, dùng chức năng Dịch của trình duyệt.
+        (王多鱼AI, CC BY 4.0), không dùng AI. Bản tiếng Việt do Claude dịch sẵn một lần từ nguyên văn; đoạn chưa dịch giữ tiếng Trung, bấm “中文 gốc” để đối chiếu.
       </div>
     </div>
   );
