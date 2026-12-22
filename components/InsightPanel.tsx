@@ -1,52 +1,42 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
-import type { TimeView } from './TimeNav';
-import { vi, palaceVi } from '@/lib/i18n/vi';
+import { useEffect, useMemo, useState } from 'react';
+import type { ZiweiChart } from '@/lib/ziwei/types';
+import { vi } from '@/lib/i18n/vi';
+import { palaceKey } from '@/lib/ziwei/board';
 import { fetchReading, TOPICS, type Reading, type TopicKey } from '@/lib/reading/client';
-import ReadingSections from './ReadingSections';
+import { readingSections, sectionPreview, type Block, type ReadingSection } from '@/lib/reading/blocks';
 import { useTopicVi } from './useTopicVi';
 
 /**
- * Khung luận giải: lấy nguyên văn từ "Bộ dữ liệu luận giải v4.0" của repo gốc
- * (qua /api/reading). Không dùng AI. Mỗi lần chỉ hiện một chủ đề, chia thành từng mục riêng.
+ * Phần luận giải: nội dung lấy từ "Bộ dữ liệu luận giải v4.0" của repo gốc (qua /api/reading).
+ * Mỗi lần hiện một chủ đề, mỗi mục là một khung đóng mở được.
  */
 
-interface SelectedSiHua {
-  starName: string;
-  siHua: string;
-  view: TimeView;
-}
-
-interface InsightPanelProps {
-  chart: ZiweiChart;
-  selectedPalace?: Palace | null;
-  /** Giữ để tương thích; bộ dữ liệu không có luận giải riêng cho phi hóa. */
-  selectedSiHua?: SelectedSiHua | null;
-}
-
-/** Bấm vào cung nào thì mở chủ đề tương ứng. Khóa là tên cung đã bỏ chữ 宫 ở cuối
- *  (iztro đặt tên `夫妻`, `仆役`…, riêng cung Mệnh là `命宫`). */
-const PALACE_TOPIC: Record<string, TopicKey> = {
-  '命': 'overview', '兄弟': 'family', '夫妻': 'love', '子女': 'children',
-  '财帛': 'wealth', '疾厄': 'health', '迁移': 'move', '交友': 'friends',
-  '仆役': 'friends', '奴仆': 'friends', '官禄': 'career', '田宅': 'home',
-  '福德': 'spirit', '父母': 'parents',
+/** Cung tương ứng của từng chủ đề. Tính cách cũng đọc từ cung Mệnh. */
+export const TOPIC_PALACE: Record<TopicKey, string> = {
+  overview: '命', personality: '命', love: '夫妻', career: '官禄', wealth: '财帛', health: '疾厄', family: '兄弟',
+  children: '子女', move: '迁移', friends: '仆役', home: '田宅', spirit: '福德', parents: '父母',
 };
-const palaceTopic = (name: string): TopicKey | undefined => PALACE_TOPIC[name.replace(/宫$/, '')];
+export const palaceTopic = (name: string): TopicKey | undefined =>
+  TOPICS.find(t => TOPIC_PALACE[t.key] === palaceKey(name))?.key;
+
+interface Props {
+  chart: ZiweiChart;
+  topic: TopicKey;
+  onTopic: (t: TopicKey) => void;
+  onAsk: (question: string) => void;
+}
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; reading: Reading };
 
-export default function InsightPanel({ chart, selectedPalace }: InsightPanelProps) {
+export default function InsightPanel({ chart, topic, onTopic, onAsk }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [activeTopic, setActiveTopic] = useState<TopicKey>('overview');
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
   const { year, month, day, hour, gender } = chart.birthInfo;
 
-  // Tải luận giải của lá số.
   useEffect(() => {
     const ctrl = new AbortController();
     setState({ status: 'loading' });
@@ -57,123 +47,143 @@ export default function InsightPanel({ chart, selectedPalace }: InsightPanelProp
         setState({ status: 'error', message: err instanceof Error ? err.message : 'Không tải được luận giải.' });
       });
     return () => ctrl.abort();
-  }, [year, month, day, hour, gender]);
-
-  // Bấm cung → chuyển sang chủ đề của cung đó.
-  useEffect(() => {
-    if (!selectedPalace) return;
-    const t = palaceTopic(selectedPalace.name);
-    if (t) setActiveTopic(t);
-  }, [selectedPalace]);
-
-  // Đổi chủ đề thì cuộn lên đầu.
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [activeTopic]);
-
-  // Chính tinh đầu tiên của cung Mệnh trên lá số đang hiển thị, để đối chiếu với bộ dữ liệu.
-  const chartMingStar = useMemo(() => {
-    const ming = chart.palaces.find(p => p.name === '命宫');
-    return ming?.stars.find(s => s.type === 'major')?.name ?? null;
-  }, [chart]);
+  }, [year, month, day, hour, gender, attempt]);
 
   const reading = state.status === 'ready' ? state.reading : null;
-  const topicVi = useTopicVi(reading ? { year, month, day, hour, gender } : null, reading, activeTopic);
+  const topicVi = useTopicVi(reading ? { year, month, day, hour, gender } : null, reading, topic);
+  const sections = useMemo(() => readingSections(topicVi.text), [topicVi.text]);
 
-  const mismatch = state.status === 'ready' && state.reading.ms !== chartMingStar;
-  const topicLabel = TOPICS.find(t => t.key === activeTopic)?.label;
-  const palaceHint = selectedPalace && palaceTopic(selectedPalace.name) === activeTopic
-    ? `Cung ${palaceVi(selectedPalace.name)}`
-    : null;
+  // Chính tinh đầu tiên của cung Mệnh trên lá số đang hiển thị, để đối chiếu với bộ dữ liệu.
+  const chartMingStar = chart.palaces.find(p => p.isMingGong)?.stars.find(s => s.type === 'major')?.name ?? null;
+  const mismatch = reading && reading.ms !== chartMingStar;
+
+  const index = TOPICS.findIndex(t => t.key === topic);
+  const label = TOPICS[index].label;
+  const prev = TOPICS[index - 1], next = TOPICS[index + 1];
 
   return (
-    <div className="flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass">
+    <div className="lb-reading">
+      <nav className="lb-topics no-print" aria-label="Chủ đề luận giải">
+        {TOPICS.map(t => (
+          <button
+            key={t.key}
+            type="button"
+            aria-pressed={topic === t.key}
+            onClick={e => {
+              onTopic(t.key);
+              const bar = e.currentTarget.parentElement!;
+              bar.scrollTo({ left: e.currentTarget.offsetLeft - bar.clientWidth / 2 + e.currentTarget.offsetWidth / 2, behavior: 'smooth' });
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
-      {/* ── Chủ đề ── */}
-      <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--bdr-med)' }}>
-        <div className="flex gap-1 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
-          {TOPICS.map(t => {
-            const isActive = activeTopic === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={(e) => {
-                  setActiveTopic(t.key);
-                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                }}
-                aria-pressed={isActive}
-                className="whitespace-nowrap flex-shrink-0 px-3 sm:px-0 py-1.5 text-[11px] font-medium rounded-lg transition-all duration-150"
-                style={{
-                  background: isActive ? 'var(--ac-bg)' : 'transparent',
-                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
-                  color: isActive ? 'var(--ac)' : 'var(--tx-3)',
-                }}
-              >
-                {t.label}
-              </button>
-            );
-          })}
+      <div className="lb-article" lang="vi">
+        <div className="lb-article-head">
+          <h3>{label}</h3>
+          <button type="button" className="lb-btn no-print" onClick={() => onAsk(`Giải thích thêm về ${label.toLowerCase()} của tôi, nói thật dễ hiểu.`)}>
+            Hỏi thêm về mục này
+          </button>
         </div>
-      </div>
 
-      {/* ── Nội dung ── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-3 min-h-0">
         {state.status === 'loading' && (
-          <div className="flex flex-col items-center justify-center h-full text-center">
-            <div className="text-4xl mb-3" style={{ color: 'var(--ac)', opacity: 0.15 }}>✦</div>
-            <p className="text-[12px] animate-pulse" style={{ color: 'var(--tx-3)' }}>
-              Đang tra bộ dữ liệu luận giải… (lần đầu có thể mất vài giây)
-            </p>
+          <div role="status">
+            <p className="lb-muted">Đang tra bộ dữ liệu luận giải, lần đầu có thể mất vài giây…</p>
+            <div className="lb-skeleton" /><div className="lb-skeleton" /><div className="lb-skeleton" />
           </div>
         )}
-
         {state.status === 'error' && (
-          <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <p className="text-[13px] leading-relaxed" style={{ color: 'var(--tx-2)' }}>{state.message}</p>
+          <div className="lb-notice">
+            <p>{state.message}</p>
+            <button type="button" className="lb-btn" onClick={() => setAttempt(n => n + 1)}>Thử lại</button>
           </div>
         )}
-
-        {state.status === 'ready' && (
+        {reading && (
           <>
-            <div className="text-[11px] mb-3 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
-              <span style={{ color: 'var(--ac)' }}>✦</span>
-              <span className="tracking-widest" style={{ color: 'var(--ac)', fontWeight: 600 }}>{topicLabel}</span>
-              {palaceHint && <span className="tracking-widest">· {palaceHint}</span>}
-            </div>
             {mismatch && (
-              <p className="text-[11px] mb-3 leading-relaxed rounded-lg px-2.5 py-2"
-                 style={{ color: 'var(--tx-2)', border: '1px solid var(--bdr-med)' }}>
-                Lưu ý: bộ dữ liệu ghi chính tinh cung Mệnh là {vi(state.reading.ms) || 'vô chính diệu'},
-                khác với lá số đang hiển thị ({vi(chartMingStar) || 'vô chính diệu'}). Luận giải có thể không khớp hoàn toàn.
+              <p className="lb-notice">
+                Bộ dữ liệu ghi chính tinh cung Mệnh là {vi(reading.ms) || 'vô chính diệu'}, khác với lá số đang hiển thị
+                ({vi(chartMingStar) || 'vô chính diệu'}). Luận giải có thể không khớp hoàn toàn.
               </p>
             )}
-            {topicVi.pending && (
-              <p className="text-[11px] mb-3 animate-pulse" style={{ color: 'var(--tx-3)' }}>
-                Đang dịch nốt phần còn lại của mục này…
-              </p>
-            )}
+            {topicVi.pending && <p className="lb-muted lb-pulse" role="status">Đang dịch nốt phần còn lại của mục này…</p>}
             {topicVi.failed && !topicVi.pending && (
-              <p className="text-[11px] mb-3" style={{ color: 'var(--tx-3)' }}>
-                Chưa dịch được một số đoạn của mục này nên tạm ẩn; mở lại sau ít phút để xem đầy đủ.
-              </p>
+              <p className="lb-notice">Chưa dịch được một số đoạn của mục này nên tạm ẩn. Mở lại sau ít phút để xem đầy đủ.</p>
             )}
-            {topicVi.text.trim()
-              ? <ReadingSections key={activeTopic + topicVi.text.length} text={topicVi.text} />
-              : !topicVi.pending && <p className="text-[12px]" style={{ color: 'var(--tx-3)' }}>Chủ đề này không có nội dung.</p>}
+            {sections.length > 0
+              ? <Sections key={topic} sections={sections} />
+              : !topicVi.pending && <p className="lb-muted">Chủ đề này chưa có nội dung.</p>}
           </>
         )}
-      </div>
 
-      {/* ── Nguồn ── */}
-      <div className="flex-shrink-0 px-3 py-2 text-[10px] leading-relaxed" style={{ borderTop: '1px solid var(--bdr-med)', color: 'var(--tx-3)' }}>
-        Nội dung từ{' '}
-        <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer"
-           style={{ color: 'var(--ac)' }}>
-          Bộ dữ liệu luận giải v4.0
-        </a>{' '}
-        (王多鱼AI, CC BY 4.0), dịch sang tiếng Việt: phần lớn dịch sẵn, phần còn lại dịch tự động bằng Gemini.
+        <div className="lb-pager no-print">
+          {prev ? <button type="button" className="lb-btn" onClick={() => onTopic(prev.key)}>← {prev.label}</button> : <span />}
+          {next && <button type="button" className="lb-btn" onClick={() => onTopic(next.key)}>{next.label} →</button>}
+        </div>
+        <p className="lb-source">
+          Nội dung từ{' '}
+          <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noreferrer">Bộ dữ liệu luận giải v4.0</a>{' '}
+          (王多鱼AI, CC BY 4.0), dịch sang tiếng Việt: phần lớn dịch sẵn, phần còn lại dịch tự động bằng Gemini.
+        </p>
       </div>
     </div>
   );
+}
+
+/** Ban đầu mở hai mục nội dung đầu tiên; mục trích dẫn và căn cứ thì đóng. */
+function Sections({ sections }: { sections: ReadingSection[] }) {
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const firstTwo = sections.filter(s => !s.reference).slice(0, 2);
+  const id = (s: ReadingSection, i: number) => s.title || `#${i}`;
+  const isOpen = (s: ReadingSection, i: number) => toggled[id(s, i)] ?? firstTwo.includes(s);
+  const allOpen = sections.every(isOpen);
+
+  return (
+    <>
+      <div className="lb-article-tools no-print">
+        <span className="lb-muted">{sections.length} mục</span>
+        <button
+          type="button"
+          className="lb-link"
+          onClick={() => setToggled(Object.fromEntries(sections.map((s, i) => [id(s, i), !allOpen])))}
+        >
+          {allOpen ? 'Thu gọn tất cả' : 'Mở tất cả'}
+        </button>
+      </div>
+      {sections.map((s, i) => {
+        const open = isOpen(s, i);
+        return (
+          <section key={id(s, i) + i} className={`lb-sec${open ? ' is-open' : ''}`}>
+            <button type="button" className="lb-sec-head" aria-expanded={open} onClick={() => setToggled(t => ({ ...t, [id(s, i)]: !open }))}>
+              <span>
+                <b>{s.title || 'Mở đầu'}</b>
+                {!open && <small>{sectionPreview(s)}</small>}
+              </span>
+              <i aria-hidden="true" />
+            </button>
+            <div className="lb-sec-body" hidden={!open}>
+              {s.blocks.map((b, j) => <BlockView key={j} block={b} />)}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+function BlockView({ block }: { block: Block }) {
+  if (block.kind === 'sub') return <h4>{block.text}</h4>;
+  return (
+    <div className={`lb-b lb-b-${block.kind}`}>
+      <Inline text={block.text} />
+      {block.remark && <details><summary>Ghi chú về văn bản gốc</summary>{block.remark}</details>}
+    </div>
+  );
+}
+
+/** Nội dung có **đậm** → <strong>. */
+function Inline({ text }: { text: string }) {
+  return <>{text.split(/\*\*(.+?)\*\*/).map((part, j) => (j % 2 ? <strong key={j}>{part}</strong> : part))}</>;
 }

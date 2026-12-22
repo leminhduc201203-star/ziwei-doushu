@@ -36,6 +36,6 @@ const html = renderToStaticMarkup(React.createElement(PalaceCell, {
 }));
 // React chèn <!-- --> giữa các đoạn text liền nhau; tên sao/độ sáng/tứ hóa hiển thị bằng tiếng Việt.
 const flat = html.replace(/<!-- -->/g, '');
-assert.ok(flat.includes(`${vi('测试杂耀')}[${vi('庙')}]`), 'minor star brightness should be visible');
+assert.ok(flat.includes(`${vi('测试杂耀')}<small>(M)</small>`), 'minor star brightness should be visible');
 assert.ok(flat.includes(`>${vi('禄')}</`), 'minor star sihua should be visible when present');
 console.log(`PalaceCell renders all stars in ${samples.length} charts, including ${minorCount} minor stars`);

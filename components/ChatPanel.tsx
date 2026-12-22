@@ -38,11 +38,19 @@ async function readStream(res: Response, onText: (t: string) => void) {
 }
 
 /** Ô hỏi đáp: hỏi thêm về lá số, Gemini trả lời dựa trên lá số và bài luận giải có sẵn. */
-export default function ChatPanel({ chart }: { chart: ZiweiChart }) {
+export default function ChatPanel({ chart, ask }: { chart: ZiweiChart; ask?: { text: string; n: number } | null }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Câu hỏi soạn sẵn từ phần khác của trang: điền vào ô, người dùng sửa rồi tự gửi.
+  useEffect(() => {
+    if (!ask) return;
+    setInput(ask.text);
+    inputRef.current?.focus({ preventScroll: true });
+  }, [ask]);
 
   // Lá số khác thì bắt đầu cuộc hỏi đáp mới.
   useEffect(() => { setMessages([]); }, [chart]);
@@ -79,55 +87,34 @@ export default function ChatPanel({ chart }: { chart: ZiweiChart }) {
   };
 
   return (
-    <section className="rounded-xl overflow-hidden card-glass flex flex-col" style={{ marginTop: 20 }}>
-      <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--bdr-med)' }}>
-        <h2 className="text-[13px] font-semibold" style={{ color: 'var(--ac)' }}>Hỏi thêm về lá số</h2>
-        <p className="text-[11px] mt-0.5" style={{ color: 'var(--tx-3)' }}>
-          Đặt câu hỏi bất kỳ, câu trả lời dựa trên lá số và bài luận giải ở trên (Gemini). Đừng nhập thông tin cá nhân nhạy cảm.
-        </p>
-      </div>
+    <div className="lb-chat">
+      <header>
+        <h2>Hỏi thêm về lá số</h2>
+        <p className="lb-muted">Câu trả lời dựa trên lá số và bài luận giải ở trên (Gemini). Đừng nhập thông tin cá nhân nhạy cảm.</p>
+      </header>
 
-      <div ref={scrollRef} className="overflow-y-auto overscroll-contain p-4 space-y-3" style={{ maxHeight: '28rem', minHeight: messages.length ? '12rem' : 0 }}>
-        {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className="max-w-[90%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap"
-              style={m.role === 'user'
-                ? { background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--tx-0)' }
-                : { background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-1)' }}
-            >
-              {m.content.replace(/\*\*/g, '')}
-              {loading && i === messages.length - 1 && m.role === 'assistant' && (
-                <span className="inline-block w-1.5 h-3 ml-0.5 animate-pulse" style={{ background: 'var(--ac)', opacity: 0.6 }} />
-              )}
+      {messages.length > 0 && (
+        <div ref={scrollRef} className="lb-chat-log" aria-live="polite">
+          {messages.map((m, i) => (
+            <div key={i} className={m.role === 'user' ? 'lb-q' : 'lb-a'}>
+              {m.content.replace(/\*\*/g, '')
+                || (loading && i === messages.length - 1 ? <span className="lb-muted lb-pulse">Đang xem lá số…</span> : null)}
             </div>
-          </div>
-        ))}
-      </div>
-
-      {messages.length === 0 && (
-        <div className="px-4 pb-3 flex flex-wrap gap-1.5">
-          {PRESET_QUESTIONS.map(q => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => send(q)}
-              disabled={loading}
-              className="text-[11px] rounded-full px-3 py-1.5"
-              style={{ color: 'var(--tx-2)', border: '1px solid var(--bdr-med)', background: 'transparent', cursor: 'pointer' }}
-            >
-              {q}
-            </button>
           ))}
         </div>
       )}
 
-      <form
-        className="px-4 pb-4 pt-3 flex gap-2"
-        style={{ borderTop: '1px solid var(--bdr-med)' }}
-        onSubmit={e => { e.preventDefault(); send(input); }}
-      >
+      {messages.length === 0 && (
+        <div className="lb-presets">
+          {PRESET_QUESTIONS.map(q => (
+            <button key={q} type="button" onClick={() => send(q)} disabled={loading}>{q}</button>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={e => { e.preventDefault(); send(input); }}>
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -135,18 +122,11 @@ export default function ChatPanel({ chart }: { chart: ZiweiChart }) {
           maxLength={500}
           disabled={loading}
           aria-label="Câu hỏi về lá số"
-          className="flex-1 rounded-lg px-3 py-2 text-[13px] focus:outline-none"
-          style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr-med)', color: 'var(--tx-0)' }}
         />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="px-4 py-2 rounded-lg text-[13px] font-medium disabled:opacity-40"
-          style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)', cursor: 'pointer' }}
-        >
+        <button type="submit" className="lb-btn lb-btn-main" disabled={loading || !input.trim()}>
           {loading ? 'Đang trả lời…' : 'Hỏi'}
         </button>
       </form>
-    </section>
+    </div>
   );
 }

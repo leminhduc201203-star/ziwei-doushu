@@ -1,65 +1,87 @@
 'use client';
-import { useState } from 'react';
-import BirthForm from '@/components/BirthForm';
-import ChartBoard from '@/components/ChartBoard';
-import InsightPanel from '@/components/InsightPanel';
-import ChatPanel from '@/components/ChatPanel';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import BirthForm, { type BirthFormState } from '@/components/BirthForm';
+import ChartWorkspace from '@/components/ChartWorkspace';
 import { generateChart } from '@/lib/ziwei/algorithm';
-import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
+import { formToBirthInfo, formToSearchParams, searchParamsToForm } from '@/lib/ziwei/share';
+import type { ZiweiChart } from '@/lib/ziwei/types';
 
-/**
- * 命盘页 —— 开源版「排盘引擎 Demo」
- *
- * 这是一个最小可运行示例：用本仓库的排盘引擎 generateChart() 配合基础 UI
- * 组件，渲染一张完整紫微命盘 + 基础解读，并支持本命 / 大限 / 流年切换。
- *
- * 说明：线上商业版的完整交互界面（重设计的新 UI、AI 流式解读、合盘、分享
- * 卡片等）不在开源范围内；但排盘内核——安星算法、四化、格局识别、古籍库——
- * 完全开放（见 lib/ziwei/*），可自由二次开发出你自己的界面。
- */
+/** Dữ liệu sinh nằm sau dấu # của địa chỉ: tải lại trang hay gửi liên kết vẫn ra đúng lá số,
+ *  mà trình duyệt không gửi phần này lên máy chủ. Họ tên không đưa vào liên kết. */
+function formFromHash(): BirthFormState | null {
+  const f = searchParamsToForm(new URLSearchParams(location.hash.slice(1)));
+  if (!f) return null;
+  const [y, m, d] = [Number(f.year), Number(f.month), Number(f.day)];
+  const date = new Date(y, m - 1, d);
+  if (!(y >= 1900 && y <= 2100) || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  return f as BirthFormState;
+}
+
+function chartFromForm(form: BirthFormState): ZiweiChart | null {
+  try {
+    const info = formToBirthInfo(form);
+    if (!form.unknownTime) {
+      info.origInput = {
+        year: Number(form.year), month: Number(form.month), day: Number(form.day),
+        clockHour: Number(form.clockHour), clockMinute: Number(form.clockMinute),
+      };
+    }
+    return generateChart(info);
+  } catch { return null; }
+}
+
 export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
-  const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
+  const [initial, setInitial] = useState<BirthFormState | undefined>();
+  const [ready, setReady] = useState(false);
+  const form = useRef<BirthFormState | null>(null);
 
-  // ── 未起盘：展示出生信息表单 ──
+  // Địa chỉ là nguồn duy nhất quyết định đang xem lá số nào (kể cả khi bấm nút lùi của trình duyệt).
+  const sync = useCallback(() => {
+    const f = formFromHash();
+    if (f) {
+      f.name = form.current?.name ?? '';
+      form.current = f;
+      setInitial(f);
+    }
+    setChart(f && chartFromForm(f));
+    setReady(true);
+    window.scrollTo({ top: 0 });
+  }, []);
+  useEffect(() => {
+    sync();
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
+  }, [sync]);
+
+  if (!ready) return <main style={{ minHeight: '100vh' }} />;
+
   if (!chart) {
     return (
       <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 20px' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Lập lá số Tử Vi Đẩu Số</h1>
-        <p style={{ color: '#888', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
-          Nhập ngày giờ sinh, bộ máy an sao mã nguồn mở sẽ lập lá số ngay.
-          <br />
-          Bấm vào một cung để xem luận giải của cung đó.
+        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Lập lá số tử vi</h1>
+        <p style={{ color: 'var(--tx-2)', marginBottom: 32, fontSize: 15, lineHeight: 1.7 }}>
+          Nhập ngày giờ sinh để xem lá số, vận hạn và luận giải 13 chủ đề.
         </p>
-        <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
+        <BirthForm
+          initialData={initial}
+          onFormSave={f => { form.current = f; }}
+          onSubmit={() => {
+            if (!form.current) return;
+            history.pushState(null, '', `#${formToSearchParams({ ...form.current, name: '' })}`);
+            sync();
+          }}
+        />
       </main>
     );
   }
 
-  // ── 已起盘：命盘 + 解读 ──
   return (
-    <main style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 16px' }}>
-      <button
-        type="button"
-        onClick={() => { setChart(null); setSelectedPalace(null); }}
-        style={{
-          marginBottom: 16, padding: '6px 14px', cursor: 'pointer',
-          border: '1px solid #ccc', borderRadius: 8, background: 'transparent',
-        }}
-      >
-        ← Lập lá số khác
-      </button>
-
-      <div
-        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]"
-        style={{
-          gap: 20, marginTop: 16, alignItems: 'start',
-        }}
-      >
-        <ChartBoard chart={chart} onPalaceSelect={setSelectedPalace} />
-        <InsightPanel chart={chart} selectedPalace={selectedPalace} />
-      </div>
-      <ChatPanel chart={chart} />
-    </main>
+    <ChartWorkspace
+      key={location.hash}
+      chart={chart}
+      onReset={() => { history.pushState(null, '', location.pathname); sync(); }}
+    />
   );
 }
