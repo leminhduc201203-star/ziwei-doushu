@@ -87,11 +87,12 @@ function Center({ chart, period, related }: { chart: ZiweiChart; period: Period;
     : `Giờ ${BRANCHES_VI[b.hour]}`;
   const age = period.year - l.lunarYear + 1;
   const d = b.origInput ?? b;
+  const al = l.birthLunar ?? { day: l.lunarDay, month: Math.abs(l.lunarMonth), isLeap: l.isLeapMonth };
 
   // Hàng có more=true chỉ hiện khi đủ chỗ (ẩn trên điện thoại).
   const rows: { k: string; v: React.ReactNode; more?: boolean }[] = [
     { k: 'Dương lịch', v: `${d.day}/${d.month}/${d.year}` },
-    { k: 'Âm lịch', v: `${l.lunarDay}/${Math.abs(l.lunarMonth)}${l.isLeapMonth ? ' nhuận' : ''} ${ganzhiVi(l.yearStem, l.yearBranch)}` },
+    { k: 'Âm lịch', v: `${al.day}/${al.month}${al.isLeap ? ' nhuận' : ''} ${ganzhiVi(l.yearStem, l.yearBranch)}` },
     { k: 'Giờ sinh', v: clock },
     ...(pillars ? [{ k: 'Tứ trụ', v: pillars.join(' · '), more: true }] : []),
     { k: 'Âm dương', v: vi(chart.yinYangGender) || (b.gender === 'male' ? 'Nam' : 'Nữ') },

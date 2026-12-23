@@ -85,6 +85,7 @@ export default function KnowledgePage() {
         <ul>
           <li>Giờ Việt Nam là múi giờ thứ 7. Trang tự chỉnh giờ theo tỉnh, thành nơi sinh.</li>
           <li>Trước năm 1975, giờ đồng hồ ở miền Nam và miền Bắc có giai đoạn khác nhau. Nếu sinh thời đó và giờ sinh sát ranh giới, nên lập thêm lá số giờ liền kề để so sánh.</li>
+          <li>Ngày âm tính theo lịch Việt Nam, có vài ngày, vài tháng khác lịch Trung Quốc. Ví dụ Tết Ất Sửu 1985 ở Việt Nam là 21/1, sớm hơn gần một tháng.</li>
           <li>Mỗi giờ âm lịch dài hai tiếng. Sai giờ là lá số khác hẳn, nên hỏi lại cha mẹ hoặc xem giấy khai sinh.</li>
           <li>Mỗi thầy, mỗi sách có thể xếp vài sao khác nhau, nên lá số ở các trang có thể lệch ít nhiều.</li>
         </ul>

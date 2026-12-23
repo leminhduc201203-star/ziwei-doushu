@@ -4,7 +4,8 @@
  */
 
 import { astro } from 'iztro';
-import { Solar, LunarMonth } from 'lunar-javascript';
+import { Lunar, Solar, LunarMonth } from 'lunar-javascript';
+import { solarToVnLunar } from './vn-lunar';
 import type { BirthInfo, LunarInfo, Star, Palace, DaXian, DaXianSiHua, ZiweiChart } from './types';
 import { BRANCHES, STEMS } from './constants';
 import { schoolStarBrightness, type BrightnessSchool } from './school-data';
@@ -120,11 +121,44 @@ export function setBrightnessSchool(school: SchoolBrightnessKind): void {
 
 export type LunarMonthPolicy = 'split' | 'next-month' | 'prev-month' | 'origin-month';
 
+/** 'vn' = âm lịch Việt Nam (mặc định của trang); 'cn' = lịch Trung Quốc, chỉ dùng để đối chiếu lá số mẫu. */
+export type LunarCalendar = 'vn' | 'cn';
+
+interface RawLunar { year: number; month: number; day: number; isLeap: boolean }
+
+function cnLunar(year: number, month: number, day: number): RawLunar {
+  const l = Solar.fromYmd(year, month, day).getLunar();
+  const m = Number(l.getMonth());
+  return { year: Number(l.getYear()), month: Math.abs(m), day: Number(l.getDay()), isLeap: m < 0 };
+}
+
+function rawLunar(year: number, month: number, day: number, calendar: LunarCalendar): RawLunar {
+  return calendar === 'cn' ? cnLunar(year, month, day) : solarToVnLunar(year, month, day);
+}
+
+/**
+ * iztro chỉ nhận ngày theo lịch Trung Quốc. Vị trí sao chỉ phụ thuộc can chi năm, tháng, ngày âm và giờ,
+ * nên khi hai lịch lệch nhau, tìm một ngày dương mà lịch Trung Quốc cho đúng ngày âm cần an sao.
+ * Tháng thiếu (không có ngày 30) thì lùi hoặc tiến 60 năm: can chi năm không đổi.
+ */
+function solarForIztro(lunarYear: number, lunarMonth: number, lunarDay: number): string {
+  for (const shift of [0, -60, 60, -120, 120, -180, 180]) {
+    const y = lunarYear + shift;
+    if (y < 1700 || y > 2300) continue;
+    const days = LunarMonth.fromYm(y, lunarMonth)?.getDayCount();
+    if (!days || days < lunarDay) continue;
+    const s = Lunar.fromYmd(y, lunarMonth, lunarDay).getSolar();
+    return `${s.getYear()}-${s.getMonth()}-${s.getDay()}`;
+  }
+  throw new RangeError(`no equivalent date for lunar ${lunarYear}-${lunarMonth}-${lunarDay}`);
+}
+
 export interface EffectiveLunarDate {
   lunarYear: number;
   lunarMonth: number;
   lunarDay: number;
   isLeapMonth: boolean;
+  rawLunarYear: number;
   rawLunarMonth: number;
   rawLunarDay: number;
 }
@@ -139,6 +173,7 @@ export function resolveEffectiveLunarDate(
   month: number,
   day: number,
   policy: LunarMonthPolicy = 'prev-month',
+  calendar: LunarCalendar = 'vn',
 ): EffectiveLunarDate {
   // 闰月归属是字面量联合类型，但本函数可从运行时 JavaScript / JSON API 直接调用，
   // 类型形同虚设。拼错的 policy 原本会落进下方 if/else 链的尾部，静默按「归本月」
@@ -149,24 +184,25 @@ export function resolveEffectiveLunarDate(
       `leapMonth policy must be one of 'split' | 'next-month' | 'prev-month' | 'origin-month'; received ${String(policy)}`,
     );
   }
-  const lunar = Solar.fromYmd(year, month, day).getLunar();
-  const rawLunarMonth = Number(lunar.getMonth());
-  const rawLunarDay = Number(lunar.getDay());
-  const isRawLeapMonth = rawLunarMonth < 0;
-  const absoluteMonth = Math.abs(rawLunarMonth);
+  const raw = rawLunar(year, month, day, calendar);
+  const rawLunarDay = raw.day;
+  const isRawLeapMonth = raw.isLeap;
+  const absoluteMonth = raw.month;
+  const rawLunarMonth = isRawLeapMonth ? -absoluteMonth : absoluteMonth;
 
   if (!isRawLeapMonth) {
     return {
-      lunarYear: Number(lunar.getYear()),
+      lunarYear: raw.year,
       lunarMonth: absoluteMonth,
       lunarDay: rawLunarDay,
       isLeapMonth: false,
+      rawLunarYear: raw.year,
       rawLunarMonth,
       rawLunarDay,
     };
   }
 
-  let lunarYear = Number(lunar.getYear());
+  let lunarYear = raw.year;
   let lunarMonth = absoluteMonth;
   let isLeapMonth = false;
 
@@ -197,6 +233,7 @@ export function resolveEffectiveLunarDate(
     lunarMonth,
     lunarDay,
     isLeapMonth,
+    rawLunarYear: raw.year,
     rawLunarMonth,
     rawLunarDay,
   };
@@ -209,17 +246,19 @@ export function getLunarInfo(
   day: number,
   hour?: number,
   policy: LunarMonthPolicy = 'prev-month',
+  calendar: LunarCalendar = 'vn',
 ): LunarInfo {
   const solar = Solar.fromYmd(year, month, day);
   const lunar = solar.getLunar();
-  const effective = resolveEffectiveLunarDate(year, month, day, policy);
+  const effective = resolveEffectiveLunarDate(year, month, day, policy, calendar);
+  const birthLunar = rawLunar(year, month, day, calendar);
   // lunar-javascript 没有 .d.ts，立春换年方法只在 runtime 上有，用 any 绕过
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const lu = lunar as any;
   // 紫微斗数排盘年（正月初一换年，与上方 astro.config:yearDivide='normal' 同口径）
   // 注意：节气四柱(下方)用 getEightChar() 精确到立春/节的时刻，八字四柱永远立春换年，跟紫微的"农历年"是两套
-  const yearStem = STEMS.indexOf(lu.getYearGan());
-  const yearBranch = BRANCHES.indexOf(lu.getYearZhi());
+  const yearStem = ((birthLunar.year - 4) % 10 + 10) % 10;
+  const yearBranch = ((birthLunar.year - 4) % 12 + 12) % 12;
   // ★ 节气四柱（年柱/月柱/日柱/时柱）+ 非节气四柱（农历口径月柱）
   let fourPillars: [string, string, string, string] | undefined;
   let fourPillarsLunar: [string, string, string, string] | undefined;
@@ -265,6 +304,7 @@ export function getLunarInfo(
     yearStem: yearStem >= 0 ? yearStem : 0,
     yearBranch: yearBranch >= 0 ? yearBranch : 0,
     isLeapMonth: effective.isLeapMonth,
+    birthLunar,
     fourPillars,
     fourPillarsLunar,
   };
@@ -452,7 +492,7 @@ function applySchoolFuxun(palaces: Palace[]): void {
 
 export function generateChart(
   birthInfo: BirthInfo,
-  opts?: { leapMonth?: LunarMonthPolicy },
+  opts?: { leapMonth?: LunarMonthPolicy; calendar?: LunarCalendar },
 ): ZiweiChart {
   const { year, month, day, hour, gender } = birthInfo;
   if (!Number.isInteger(hour) || hour < 0 || hour > 11) {
@@ -478,12 +518,20 @@ export function generateChart(
   // 默认 = DEFAULT_LEAP_MONTH（2026-09-05 起 split：主流排盘默认口径「月中分界」，150 组金标准盘对照验证；倪师派归下月可经流派抽屉切 next-month）
   // 非 split 时先算农历，闰月才切 byLunar；非闰月仍走 bySolar，与 split 行为完全一致
   const leapMode = opts?.leapMonth ?? DEFAULT_LEAP_MONTH;
-  const effectiveLunar = resolveEffectiveLunarDate(year, month, day, leapMode);
+  const calendar = opts?.calendar ?? 'vn';
+  const effectiveLunar = resolveEffectiveLunarDate(year, month, day, leapMode, calendar);
+  const cn = cnLunar(year, month, day);
+  const sameCalendar = calendar === 'cn'
+    || (cn.year === effectiveLunar.rawLunarYear && cn.day === effectiveLunar.rawLunarDay
+      && (cn.isLeap ? -cn.month : cn.month) === effectiveLunar.rawLunarMonth);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let astrolabe: any;
 
-  if (leapMode !== 'split' && effectiveLunar.rawLunarMonth < 0) {
+  if (!sameCalendar) {
+    const { lunarYear, lunarMonth, rawLunarDay } = effectiveLunar;
+    astrolabe = astro.bySolar(solarForIztro(lunarYear, lunarMonth, rawLunarDay), hour, iztroGender, true, 'zh-CN');
+  } else if (leapMode !== 'split' && effectiveLunar.rawLunarMonth < 0) {
       // 闰月生人 → 按用户选项切换月份归属
       const lunarDateStr = `${effectiveLunar.lunarYear}-${effectiveLunar.lunarMonth}-${effectiveLunar.lunarDay}`;
       astrolabe = astro.byLunar(
@@ -595,6 +643,11 @@ export function generateChart(
     currentAge = new Date().getFullYear() - year + 1;
   }
 
+  if (calendar === 'vn') {
+    const now = new Date();
+    currentAge = solarToVnLunar(now.getFullYear(), now.getMonth() + 1, now.getDate()).year - effectiveLunar.lunarYear + 1;
+  }
+
   palaces.forEach(p => {
     if (p.daXianAge && currentAge >= p.daXianAge[0] && currentAge <= p.daXianAge[1]) {
       p.isCurrentDaXian = true;
@@ -645,7 +698,7 @@ export function generateChart(
   );
 
   // ── 农历信息（含节气四柱）──
-  const lunarInfo = getLunarInfo(year, month, day, hour, leapMode);
+  const lunarInfo = getLunarInfo(year, month, day, hour, leapMode, calendar);
 
   // ★ 2026-08-14 金标准盘核对：截空/副截阴干对调 + 年支大耗 + 旬空成对副旬
   applySchoolJiekong(palaces, lunarInfo.yearStem);

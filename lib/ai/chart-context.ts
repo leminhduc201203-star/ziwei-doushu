@@ -78,9 +78,10 @@ export function chartToText(chart: ZiweiChart, label = 'LÁ SỐ'): string {
   lines.push(`Giới tính: ${gender}${chart?.yinYangGender ? ` (${term(chart.yinYangGender)})` : ''}`);
   if (y && m && d) lines.push(`Ngày sinh dương lịch (ngày dùng để an sao): ${d}/${m}/${y}`);
   if (hour !== null) lines.push(`Giờ sinh: giờ ${BRANCHES_VI[hour]}`);
-  const ly = int(l.lunarYear, 1800, 2200), lm = int(Math.abs(Number(l.lunarMonth)), 1, 12), ld = int(l.lunarDay, 1, 30);
+  const al = l.birthLunar;
+  const ly = int(l.lunarYear, 1800, 2200), lm = int(al?.month ?? Math.abs(Number(l.lunarMonth)), 1, 12), ld = int(al?.day ?? l.lunarDay, 1, 30);
   const ys = int(l.yearStem, 0, 9), yb = int(l.yearBranch, 0, 11);
-  if (ly && lm && ld) lines.push(`Âm lịch: ngày ${ld} tháng ${lm}${l.isLeapMonth ? ' (nhuận)' : ''} năm ${ly}${ys !== null && yb !== null ? ` (${ganzhiVi(ys, yb)})` : ''}`);
+  if (ly && lm && ld) lines.push(`Âm lịch: ngày ${ld} tháng ${lm}${(al?.isLeap ?? l.isLeapMonth) ? ' (nhuận)' : ''} năm ${ly}${ys !== null && yb !== null ? ` (${ganzhiVi(ys, yb)})` : ''}`);
   if (Array.isArray(l.fourPillars) && l.fourPillars.every(p => typeof p === 'string' && /^[一-鿿]{2}$/.test(p))) {
     lines.push(`Tứ trụ: ${l.fourPillars.map(p => vi(p)).join(' | ')}`);
   }

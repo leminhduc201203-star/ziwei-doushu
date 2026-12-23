@@ -35,6 +35,8 @@ export interface LunarInfo {
   yearStem: number;      // 0-9 (甲乙丙丁戊己庚辛壬癸)
   yearBranch: number;    // 0-11 (子丑寅卯辰巳午未申酉戌亥)
   isLeapMonth: boolean;
+  /** Ngày sinh âm lịch thật (chưa quy đổi tháng nhuận) — dùng để hiển thị */
+  birthLunar?: { year: number; month: number; day: number; isLeap: boolean };
   /** 节气四柱（年/月/日/时柱），如 ["壬午","壬子","壬戌","庚戌"] */
   fourPillars?: [string, string, string, string];
   /** 非节气四柱（农历口径：正月初一换年 + 农历月，与紫微同历法）——节气交界日其月柱会与 fourPillars 不同 */
