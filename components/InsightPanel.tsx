@@ -1,5 +1,5 @@
 'use client';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import { composeAll, TOPICS, type TopicKey } from '@/lib/reading/compose';
 import TopicCard, { LevelTag } from './TopicCard';
@@ -17,21 +17,24 @@ export default function InsightPanel({ chart, topic, onTopic, onAsk }: Props) {
   const index = TOPICS.findIndex(t => t.key === topic);
   const reading = readings[index];
   const { label, about } = TOPICS[index];
+  const bar = useRef<HTMLElement>(null);
+  // Thanh chủ đề cuộn ngang trên điện thoại: luôn đưa chủ đề đang đọc vào giữa.
+  useEffect(() => {
+    const el = bar.current?.children[index] as HTMLElement | undefined;
+    if (el && bar.current) bar.current.scrollTo({ left: el.offsetLeft - bar.current.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
+  }, [index]);
+  const ask = () => onAsk(`Giải thích thêm về ${label.toLowerCase()} của tôi, nói thật dễ hiểu.`);
   const prev = TOPICS[index - 1], next = TOPICS[index + 1];
 
   return (
     <div className="lb-reading">
-      <nav className="lb-topics no-print" aria-label="Chủ đề luận giải">
+      <nav ref={bar} className="lb-topics no-print" aria-label="Chủ đề luận giải">
         {TOPICS.map(t => (
           <button
             key={t.key}
             type="button"
             aria-pressed={topic === t.key}
-            onClick={e => {
-              onTopic(t.key);
-              const bar = e.currentTarget.parentElement!;
-              bar.scrollTo({ left: e.currentTarget.offsetLeft - bar.clientWidth / 2 + e.currentTarget.offsetWidth / 2, behavior: 'smooth' });
-            }}
+            onClick={() => onTopic(t.key)}
           >
             {t.label}
           </button>
@@ -42,7 +45,7 @@ export default function InsightPanel({ chart, topic, onTopic, onAsk }: Props) {
         <div className="lb-article-head">
           <h3>{label}</h3>
           <LevelTag level={reading.level} />
-          <button type="button" className="lb-btn no-print" onClick={() => onAsk(`Giải thích thêm về ${label.toLowerCase()} của tôi, nói thật dễ hiểu.`)}>
+          <button type="button" className="lb-btn no-print" onClick={ask}>
             Hỏi thêm về mục này
           </button>
         </div>
@@ -64,6 +67,7 @@ export default function InsightPanel({ chart, topic, onTopic, onAsk }: Props) {
           </section>
         )}
 
+        <button type="button" className="lb-btn lb-phone lb-ask no-print" onClick={ask}>Hỏi thêm về mục này</button>
         <div className="lb-pager no-print">
           {prev ? <button type="button" className="lb-btn" onClick={() => onTopic(prev.key)}>← {prev.label}</button> : <span />}
           {next && <button type="button" className="lb-btn" onClick={() => onTopic(next.key)}>{next.label} →</button>}

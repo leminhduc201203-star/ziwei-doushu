@@ -57,6 +57,8 @@ export default function ChatPanel({ chart, ask }: { chart: ZiweiChart; ask?: { t
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    // Điện thoại: cả trang cuộn theo câu trả lời.
+    if (messages.length && window.matchMedia('(max-width: 767px)').matches) window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [messages]);
 
   const send = async (text: string) => {
@@ -90,7 +92,7 @@ export default function ChatPanel({ chart, ask }: { chart: ZiweiChart; ask?: { t
     <div className="lb-chat">
       <header>
         <h2>Hỏi thêm về lá số</h2>
-        <p className="lb-muted">Câu trả lời dựa trên lá số và bài luận giải ở trên (Gemini). Đừng nhập thông tin cá nhân nhạy cảm.</p>
+        <p className="lb-muted">Câu trả lời dựa trên lá số và bài luận giải (Gemini). Đừng nhập thông tin cá nhân nhạy cảm.</p>
       </header>
 
       {messages.length > 0 && (

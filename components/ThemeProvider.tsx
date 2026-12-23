@@ -8,16 +8,8 @@ const ThemeContext = createContext<{
   toggle: () => void;
 }>({ theme: 'dark', toggle: () => {} });
 
-function getInitialTheme(): Theme {
-  if (typeof document !== 'undefined') {
-    const attr = document.documentElement.getAttribute('data-theme');
-    if (attr === 'light' || attr === 'dark') return attr;
-  }
-  return 'dark';
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [theme, setTheme] = useState<Theme>('dark'); // giống bản dựng trên máy chủ; giá trị đã lưu được áp ngay bên dưới
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -31,6 +23,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
     localStorage.setItem('ziwei-theme', theme);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#020810' : '#FAFAF9');
   }, [theme, mounted]);
 
   const toggle = () => {

@@ -1,4 +1,5 @@
 'use client';
+import { useRef } from 'react';
 import type { Palace, Star, ZiweiChart } from '@/lib/ziwei/types';
 import { vi, ganzhiVi, palaceVi } from '@/lib/i18n/vi';
 import {
@@ -27,6 +28,7 @@ export default function PalaceDetail({ chart, palace, period, topicLabel, onSele
   const [, opposite, triA, triB] = tamPhuong(palace.branch);
   const palaceAt = (b: number) => chart.palaces.find(p => p.branch === b)!;
   const l = chart.lunarInfo;
+  const startY = useRef(0); // vuốt đầu bảng xuống để đóng
 
   const badges = (s: Star) => (
     <>
@@ -46,7 +48,10 @@ export default function PalaceDetail({ chart, palace, period, topicLabel, onSele
 
   return (
     <div className="lb-detail">
-      <header>
+      <header
+        onTouchStart={e => { startY.current = e.touches[0].clientY; }}
+        onTouchEnd={e => { if (e.changedTouches[0].clientY - startY.current > 60) onClose(); }}
+      >
         <div>
           <h3>Cung {name}{palace.isShenGong && ' (Thân cư)'}</h3>
           <p>

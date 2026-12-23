@@ -140,7 +140,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
   const bg = isDark ? 'rgba(8,16,40,0.85)' : 'rgba(255,255,255,0.92)';
   const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(200,160,60,0.2)';
   // 暗色模式标签提亮：从 rgba(74,112,144,1) → rgba(180,200,225,0.9)
-  const labelClr = isDark ? 'rgba(180,200,225,0.9)' : 'rgba(120,80,10,0.55)';
+  const labelClr = 'var(--tx-1)';
   const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,252,240,0.8)';
   const inputBorder = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(200,160,60,0.25)';
   // 输入文字提亮：从 #c8d8f0 → #e8eef8
@@ -159,8 +159,9 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     border: `1px solid ${inputBorder}`,
     color: inputClr,
     borderRadius: '14px',
-    padding: '10px 14px',
-    fontSize: '13px',
+    padding: '11px 8px 11px 10px',
+    minHeight: '46px',
+    fontSize: '16px',
     width: '100%',
     outline: 'none',
     transition: 'border-color 0.2s',
@@ -177,7 +178,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -4, height: 0 }}
             transition={{ duration: 0.18 }}
-            style={{ color: errorClr, fontSize: '11px', marginTop: '4px' }}
+            style={{ color: errorClr, fontSize: '14px', marginTop: '4px' }}
           >
             ✕ {msg}
           </motion.p>
@@ -194,28 +195,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      style={{ background: bg, border: `1px solid ${border}`, borderRadius: '24px', padding: '28px', backdropFilter: 'blur(20px)' }}
+      style={{ background: bg, border: `1px solid ${border}`, borderRadius: '16px', padding: 'clamp(16px, 4.5vw, 28px)', backdropFilter: 'blur(20px)' }}
     >
-      {/* 标题 */}
-      <h3 style={{ color: goldText, fontSize: '12px', letterSpacing: '0.4em', textAlign: 'center', marginBottom: '20px', fontWeight: 500 }}>
-        ── Nhập ngày giờ sinh ──
-      </h3>
-
-      {/* ── 进度条 ── */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '20px' }}>
-        {steps.map((done, i) => (
-          <motion.div
-            key={i}
-            animate={{ background: done ? (isDark ? '#d4a843' : '#b07820') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(200,160,60,0.15)') }}
-            transition={{ duration: 0.3 }}
-            style={{ flex: 1, height: '2px', borderRadius: '2px' }}
-          />
-        ))}
-      </div>
-
       {/* ── 姓名 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>Họ tên (không bắt buộc)</label>
+        <label style={{ display: 'block', fontSize: '14px', color: labelClr, marginBottom: '6px', letterSpacing: 0 }}>Họ tên (không bắt buộc)</label>
         <input
           type="text"
           placeholder="Nhập họ tên"
@@ -229,10 +213,41 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 出生日期 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>Ngày sinh (dương lịch)</label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+        <label style={{ display: 'block', fontSize: '14px', color: labelClr, marginBottom: '6px', letterSpacing: 0 }}>Ngày sinh (dương lịch)</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '8px' }}>
           <div>
             <select
+              aria-label="Ngày sinh"
+              value={form.day}
+              onChange={e => { setForm({ ...form, day: e.target.value }); setTouched(t => ({ ...t, day: true })); }}
+              style={showErr('day') && errors.day ? errorInputStyle : inputStyle}
+              required
+            >
+              <option value="">Ngày</option>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map(dy => (
+                <option key={dy} value={String(dy)}>{dy}</option>
+              ))}
+            </select>
+            <FieldError msg={showErr('day') ? errors.day : ''} />
+          </div>
+          <div>
+            <select
+              aria-label="Tháng sinh"
+              value={form.month}
+              onChange={e => { setForm({ ...form, month: e.target.value }); setTouched(t => ({ ...t, month: true })); }}
+              style={showErr('month') && errors.month ? errorInputStyle : inputStyle}
+              required
+            >
+              <option value="">Tháng</option>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map(mo => (
+                <option key={mo} value={String(mo)}>{mo}</option>
+              ))}
+            </select>
+            <FieldError msg={showErr('month') ? errors.month : ''} />
+          </div>
+          <div>
+            <select
+              aria-label="Năm sinh"
               value={form.year}
               onChange={e => { setForm({ ...form, year: e.target.value }); setTouched(t => ({ ...t, year: true })); }}
               style={showErr('year') && errors.year ? errorInputStyle : inputStyle}
@@ -245,42 +260,15 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             </select>
             <FieldError msg={showErr('year') ? errors.year : ''} />
           </div>
-          <div>
-            <select
-              value={form.month}
-              onChange={e => { setForm({ ...form, month: e.target.value }); setTouched(t => ({ ...t, month: true })); }}
-              style={showErr('month') && errors.month ? errorInputStyle : inputStyle}
-              required
-            >
-              <option value="">Tháng</option>
-              {Array.from({ length: 12 }, (_, i) => i + 1).map(mo => (
-                <option key={mo} value={String(mo)}>Tháng {mo}</option>
-              ))}
-            </select>
-            <FieldError msg={showErr('month') ? errors.month : ''} />
-          </div>
-          <div>
-            <select
-              value={form.day}
-              onChange={e => { setForm({ ...form, day: e.target.value }); setTouched(t => ({ ...t, day: true })); }}
-              style={showErr('day') && errors.day ? errorInputStyle : inputStyle}
-              required
-            >
-              <option value="">Ngày</option>
-              {Array.from({ length: 31 }, (_, i) => i + 1).map(dy => (
-                <option key={dy} value={String(dy)}>Ngày {dy}</option>
-              ))}
-            </select>
-            <FieldError msg={showErr('day') ? errors.day : ''} />
-          </div>
         </div>
       </div>
 
       {/* ── 出生地点 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>Nơi sinh (để hiệu chỉnh giờ mặt trời thực)</label>
+        <label style={{ display: 'block', fontSize: '14px', color: labelClr, marginBottom: '6px', letterSpacing: 0 }}>Nơi sinh (để hiệu chỉnh giờ mặt trời thực)</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <select
+            aria-label="Tỉnh, thành phố nơi sinh"
             value={form.province}
             onChange={e => handleProvince(e.target.value)}
             style={inputStyle}
@@ -293,6 +281,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             ))}
           </select>
           <select
+            aria-label="Khu vực"
             value={form.city}
             onChange={e => handleCity(e.target.value)}
             disabled={!form.province}
@@ -313,7 +302,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(180,210,235,0.85)' : 'rgba(100,70,10,0.5)', marginTop: '5px' }}
+              style={{ fontSize: '13px', color: 'var(--tx-2)', marginTop: '5px' }}
             >
               {form.city || '(hãy chọn thành phố)'} · Kinh độ {form.longitude.toFixed(1)}°E · Tổng chênh lệch {offsetMin > 0 ? '+' : ''}{offsetMin} phút{solarTime.dateValid ? ' (gồm phương trình thời gian)' : ''}
             </motion.p>
@@ -323,7 +312,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(140,100,20,0.45)', marginTop: '5px' }}
+              style={{ fontSize: '13px', color: 'var(--tx-2)', marginTop: '5px' }}
             >
               * Nên chọn nơi sinh để trang tự chỉnh giờ theo mặt trời ở nơi đó. Nếu sinh ở nước ngoài thì để trống, giờ nhập sẽ được dùng nguyên, không hiệu chỉnh.
             </motion.p>
@@ -333,10 +322,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 出生时间 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>Giờ sinh (giờ đồng hồ tại nơi sinh)</label>
+        <label style={{ display: 'block', fontSize: '14px', color: labelClr, marginBottom: '6px', letterSpacing: 0 }}>Giờ sinh (giờ đồng hồ tại nơi sinh)</label>
         <div style={{ borderRadius: '14px', padding: '12px', background: panelBg, border: `1px solid ${panelBorder}`, opacity: form.unknownTime ? 0.45 : 1, pointerEvents: form.unknownTime ? 'none' : 'auto', transition: 'opacity 0.2s' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
             <select
+              aria-label="Giờ"
               value={form.clockHour}
               onChange={e => setForm({ ...form, clockHour: e.target.value })}
               style={inputStyle}
@@ -346,6 +336,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               ))}
             </select>
             <select
+              aria-label="Phút"
               value={form.clockMinute}
               onChange={e => setForm({ ...form, clockMinute: e.target.value })}
               style={inputStyle}
@@ -357,12 +348,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
           {/* 真太阳时结果 */}
           <div style={{ textAlign: 'center', padding: '4px 0' }}>
-            <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(140,100,20,0.5)' }}>Giờ mặt trời thực → </span>
-            <span style={{ fontSize: '15px', color: goldText, fontWeight: 600, letterSpacing: '0.08em' }}>
+            <span style={{ fontSize: '13px', color: 'var(--tx-2)' }}>Giờ mặt trời thực → </span>
+            <span style={{ fontSize: '16px', color: goldText, fontWeight: 600, letterSpacing: 0 }}>
               Giờ {SHICHEN_NAMES[branch]}
             </span>
             {shichenInfo && (
-              <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(140,100,20,0.5)', marginLeft: '4px' }}>
+              <span style={{ fontSize: '13px', color: 'var(--tx-2)', marginLeft: '4px' }}>
                 ({shichenInfo.range})
               </span>
             )}
@@ -373,9 +364,9 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             type="checkbox"
             checked={form.unknownTime}
             onChange={e => setForm({ ...form, unknownTime: e.target.checked })}
-            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ width: '20px', height: '20px', flex: 'none', borderRadius: '4px', cursor: 'pointer' }}
           />
-          <span style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(140,100,20,0.45)' }}>
+          <span style={{ fontSize: '13px', color: 'var(--tx-2)' }}>
             Không biết giờ sinh, lập lá số theo giờ Tý (23:00–01:00)
           </span>
         </label>
@@ -383,7 +374,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 性别 ── */}
       <div style={{ marginBottom: '20px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>Giới tính</label>
+        <label style={{ display: 'block', fontSize: '14px', color: labelClr, marginBottom: '6px', letterSpacing: 0 }}>Giới tính</label>
         <div style={{ display: 'flex', gap: '10px' }}>
           {(['male', 'female'] as const).map(g => {
             const active = form.gender === g;
@@ -399,11 +390,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                   flex: 1,
                   padding: '11px',
                   borderRadius: '14px',
-                  fontSize: '13px',
+                  fontSize: '16px',
                   fontWeight: 500,
                   border: `1px solid ${active ? `rgba(${accent},0.6)` : inputBorder}`,
                   background: active ? `rgba(${accent},0.08)` : inputBg,
-                  color: active ? `rgba(${accent},0.9)` : (isDark ? 'rgba(190,205,225,0.7)' : 'rgba(100,80,40,0.4)'),
+                  color: active ? `rgba(${accent},0.9)` : 'var(--tx-2)',
                   transition: 'all 0.2s',
                   cursor: 'pointer',
                 }}
@@ -433,8 +424,8 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               alignItems: 'center',
               gap: '8px',
             }}>
-              <span style={{ fontSize: '12px', color: summaryClr }}>✓</span>
-              <span style={{ fontSize: '11px', color: summaryClr, letterSpacing: '0.03em', flex: 1 }}>
+              <span style={{ fontSize: '14px', color: summaryClr }}>✓</span>
+              <span style={{ fontSize: '14px', color: summaryClr, letterSpacing: 0, flex: 1 }}>
                 {summaryText}
               </span>
             </div>
@@ -452,9 +443,9 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           width: '100%',
           padding: '14px',
           borderRadius: '16px',
-          fontSize: '13px',
+          fontSize: '16px',
           fontWeight: 600,
-          letterSpacing: '0.15em',
+          letterSpacing: 0,
           border: 'none',
           cursor: loading ? 'not-allowed' : 'pointer',
           background: loading

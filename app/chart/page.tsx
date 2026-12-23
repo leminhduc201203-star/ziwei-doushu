@@ -35,9 +35,13 @@ export default function ChartPage() {
   const [initial, setInitial] = useState<BirthFormState | undefined>();
   const [ready, setReady] = useState(false);
   const form = useRef<BirthFormState | null>(null);
+  const shown = useRef<string | null>(null);
 
   // Địa chỉ là nguồn duy nhất quyết định đang xem lá số nào (kể cả khi bấm nút lùi của trình duyệt).
   const sync = useCallback(() => {
+    // Cùng một lá số (vd. nút lùi vừa đóng bảng chi tiết): giữ nguyên chỗ đang xem.
+    if (shown.current === location.hash) return;
+    shown.current = location.hash;
     const f = formFromHash();
     if (f) {
       f.name = form.current?.name ?? '';
@@ -59,9 +63,9 @@ export default function ChartPage() {
 
   if (!chart) {
     return (
-      <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 20px' }}>
+      <main className="lb-formpage">
         <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Lập lá số tử vi</h1>
-        <p style={{ color: 'var(--tx-2)', marginBottom: 32, fontSize: 15, lineHeight: 1.7 }}>
+        <p style={{ color: 'var(--tx-2)', marginBottom: 20, fontSize: 15, lineHeight: 1.7 }}>
           Nhập ngày giờ sinh để xem lá số, vận hạn và luận giải 13 chủ đề.
         </p>
         <BirthForm

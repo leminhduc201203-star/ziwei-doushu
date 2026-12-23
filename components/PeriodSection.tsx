@@ -9,6 +9,8 @@ import { SIHUA_CLASS } from './PalaceCell';
 interface Props {
   chart: ZiweiChart;
   period: Period;
+  /** mục này đang được xem; trên điện thoại, mục ẩn chưa có bề rộng để cuộn */
+  visible?: boolean;
   onChange: (p: Period) => void;
   onSelect: (branch: number) => void;
   onAsk: (q: string) => void;
@@ -19,7 +21,7 @@ const HOA_NOTE: Record<string, string> = {
 };
 
 /** Vận hạn: dải đại vận, mười năm của đại vận đang chọn và tứ hóa của vận đó rơi vào cung nào. */
-export default function PeriodSection({ chart, period, onChange, onSelect, onAsk }: Props) {
+export default function PeriodSection({ chart, period, visible, onChange, onSelect, onAsk }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const thisYear = new Date().getFullYear();
   const years = getDaXianYears(chart, period.decade);
@@ -31,7 +33,7 @@ export default function PeriodSection({ chart, period, onChange, onSelect, onAsk
   useEffect(() => {
     const el = strip.current?.children[period.decade] as HTMLElement | undefined;
     if (el && strip.current) strip.current.scrollTo({ left: el.offsetLeft - strip.current.clientWidth / 2 + el.offsetWidth / 2 });
-  }, [period.decade]);
+  }, [period.decade, visible]);
 
   const mingBranch = period.view === 'year' ? yearMing : decadeBranch;
   const mingPalace = mingBranch === null ? undefined : chart.palaces.find(p => p.branch === mingBranch);
@@ -81,7 +83,7 @@ export default function PeriodSection({ chart, period, onChange, onSelect, onAsk
       )}
 
       {period.view === 'natal' || !mingPalace ? (
-        <p className="lb-muted lb-period-note">Chọn một đại vận hoặc một năm để biết giai đoạn đó mặt nào thuận, mặt nào cần cẩn thận. Lá số ở trên sẽ đổi theo.</p>
+        <p className="lb-muted lb-period-note">Chọn một đại vận hoặc một năm để biết giai đoạn đó mặt nào thuận, mặt nào cần cẩn thận. Lá số cũng đổi theo.</p>
       ) : (
         <div className="lb-period">
           <p>

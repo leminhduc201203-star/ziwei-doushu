@@ -742,3 +742,112 @@ body {
 .lb-steps li { counter-increment: s; border-top: 2px solid var(--ac); padding-top: 10px; }
 .lb-steps b { display: block; color: var(--tx-0); } .lb-steps b::before { content: counter(s) '. '; }
 .lb-home footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--bdr-med); font-size: 14px; color: var(--tx-2); }
+
+.lb-formpage { max-width: 720px; margin: 0 auto; padding: clamp(20px, 6vw, 48px) clamp(14px, 4vw, 20px) 40px; }
+.lb-phone, .lb-list, .lb-bar nav svg { display: none; }
+
+/* ── Điện thoại dọc: mỗi mục một màn hình, thanh chuyển mục ở dưới cùng ── */
+@media screen and (max-width: 767px) {
+  .lb-root { --nav: calc(58px + env(safe-area-inset-bottom)); }
+  .lb-app { padding-bottom: calc(var(--nav) + 20px); }
+  .lb-app[data-tab="la-so"] > .lb-section:not(#la-so), .lb-app[data-tab="van-han"] > .lb-section:not(#van-han),
+  .lb-app[data-tab="luan-giai"] > .lb-section:not(#luan-giai), .lb-app[data-tab="hoi-dap"] > .lb-section:not(#hoi-dap) { display: none; }
+  .lb-app > .lb-section { margin-top: 12px; }
+  .lb-app #luan-giai > h2 { display: none; }
+  .lb-app .lb-bar { flex-wrap: nowrap; padding: 6px 0; }
+  .lb-app .lb-bar nav {
+    position: fixed; left: 0; right: 0; bottom: 0; width: auto; gap: 0; z-index: 41;
+    background: var(--bg-0); border-top: 1px solid var(--bdr-heavy); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .lb-app .lb-bar nav button { flex: 1; height: 57px; padding: 0; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; }
+  .lb-app .lb-bar nav svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+  .lb-app .lb-bar nav button[aria-current] { color: var(--ac); }
+  [data-theme="light"] .lb-app .lb-bar nav button[aria-current] { color: var(--ac-dim); }
+
+  /* Vùng chạm đủ lớn */
+  .lb-btn, .lb-seg button, .lb-presets button, .lb-topics button, .lb-quick button, .lb-close { min-height: 44px; }
+  .lb-close { min-width: 44px; }
+  .lb-phone { display: inline-flex; }
+  .lb-density { display: none; }
+  .lb-controls { justify-content: space-between; margin-bottom: 10px; }
+  .lb-controls > .lb-seg:first-child { flex: 1 0 100%; }
+  .lb-controls > .lb-seg:first-child button { flex: 1; padding: 0 4px; }
+  .lb-controls > .lb-phone { order: 1; }
+  .lb-controls > .lb-seg:not(:first-child):not(.lb-phone) { order: 2; }
+  .lb-controls > .lb-seg:not(:first-child):not(.lb-phone) button { min-width: 44px; font-size: 20px; padding: 0; }
+
+  /* Lá số tràn hết bề ngang; độ sáng của sao xem trong bảng chi tiết */
+  .lb-app .lb-scroll { margin: 0 -12px; }
+  .lb-app .lb-board { border-width: 1px 0; border-radius: 0; }
+  .lb-app .lb-board:not([data-density=full]) {
+    grid-template-rows: repeat(4, minmax(128px, auto));
+    .lb-cell { padding: 6px 2px 4px; font-size: 12px; }
+    .lb-star small { display: none; }
+    .lb-name { font-size: 12px; }
+    .lb-name em { font-size: 10.5px; }
+    .lb-age { font-size: 12px; }
+    .lb-major { font-size: 14px; }
+    .lb-cols { font-size: 12.5px; line-height: 1.3; }
+    .lb-foot { font-size: 11px; }
+    .lb-hoa { font-size: 11px; line-height: 15px; padding: 0 4px; }
+    .lb-info h2 { font-size: 16px; }
+    .lb-info dl { font-size: 13px; }
+    .lb-info dl > div { grid-template-columns: 66px 1fr; }
+  }
+  .lb-legend > span:nth-child(n+2) { display: none; }
+  .is-list .lb-scroll, .is-list .lb-legend { display: none; }
+  .is-list .lb-list { display: block; }
+  .lb-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--bdr-med); padding: 12px 0; font-size: 15px; line-height: 1.5; }
+  .lb-list button > span { display: block; }
+  .lb-list .lb-list-head { display: flex; align-items: baseline; gap: 8px; }
+  .lb-list-head b { color: var(--tx-0); font-size: 16px; }
+  .lb-list-head em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--lb-period); }
+  .lb-list-head small { margin-left: auto; font-size: 13px; color: var(--tx-2); }
+  .lb-list-major > span { margin-right: 14px; white-space: nowrap; }
+  .lb-list-major b { font-size: 17px; }
+  .lb-list-major small { margin-left: 5px; font-size: 13px; color: var(--tx-2); }
+  .lb-list-major i, .lb-list-minor small { color: var(--tx-2); font-size: 14px; }
+
+  /* Bảng chi tiết cung */
+  .lb-app:has(.lb-side.is-open) { overflow: hidden; }
+  html:has(.lb-side.is-open) { overflow: hidden; }
+  .lb-side .lb-detail { max-height: 84dvh; padding: 0 16px; overscroll-behavior: contain; }
+  .lb-side .lb-detail header { position: sticky; top: 0; z-index: 1; background: var(--lb-cell); padding: 20px 0 8px; }
+  .lb-side .lb-detail header::before { content: ''; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--bdr-heavy); }
+  .lb-side .lb-actions { position: sticky; bottom: 0; background: var(--lb-cell); margin-top: 14px; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); }
+  .lb-side .lb-actions .lb-btn { flex: 1 1 auto; }
+  .lb-major-list p, .lb-chip { font-size: 15px; }
+  .lb-detail h4, .lb-detail header p, .lb-related small, .lb-related span { font-size: 13.5px; }
+
+  /* Vận hạn */
+  .lb-strip { margin: 0 -12px; padding: 2px 12px 10px; scrollbar-width: none; }
+  .lb-strip button { flex-basis: 124px; }
+  .lb-years button { padding: 8px 2px; }
+  .lb-years span, .lb-years small { font-size: 13px; }
+  .lb-hoa-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lb-hoa-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 10px 12px; }
+  .lb-hoa-card b { grid-column: 1 / -1; justify-self: start; margin: 0; }
+  .lb-period > .lb-btn { width: 100%; }
+
+  /* Luận giải */
+  .lb-app .lb-topics { top: 57px; padding: 6px 12px; margin-top: -12px; }
+  .lb-article-head .lb-btn { display: none; }
+  .lb-article-head h3 { font-size: 24px; }
+  .lb-ask { width: 100%; justify-content: center; align-items: center; margin-top: 22px; }
+  .lb-pager { gap: 10px; margin-top: 10px; }
+  .lb-pager > * { flex: 1; }
+
+  /* Hỏi đáp: ô nhập luôn nằm ngay trên thanh dưới */
+  .lb-app[data-tab="hoi-dap"] { padding-bottom: var(--nav); }
+  .lb-app .lb-chat { display: flex; flex-direction: column; min-height: calc(100dvh - 69px - var(--nav)); border: 0; background: none; }
+  .lb-app .lb-chat > header { padding: 0; }
+  .lb-app .lb-chat-log { max-height: none; overflow: visible; padding: 14px 0; }
+  .lb-app .lb-chat .lb-presets { flex-direction: column; padding: 16px 0; }
+  .lb-app .lb-chat .lb-presets button { text-align: left; border-radius: 10px; font-size: 16px; }
+  .lb-app .lb-chat form { position: sticky; bottom: var(--nav); margin: auto -12px 0; padding: 10px 12px; background: var(--bg-0); border-top: 1px solid var(--bdr-med); }
+  .lb-app .lb-chat input { min-height: 46px; }
+  .lb-app:has(.lb-chat input:focus) .lb-bar nav { display: none; }
+  .lb-app:has(.lb-chat input:focus) { --nav: 0px; }
+  /* Xem hợp: bỏ khung lồng nhau cho ô nhập đủ rộng */
+  .lb-card:has(form) { padding: 0; border: 0; background: none; }
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import SiteAnalytics from '@/components/SiteAnalytics';
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: 'Lá số Tử Vi · Lập lá số và luận giải dễ hiểu',
   description: 'Lập lá số tử vi theo ngày giờ sinh ở Việt Nam, luận giải ngắn gọn 13 mặt: điểm tốt, điểm chưa tốt và việc nên làm.',
   keywords: 'tử vi, lá số tử vi, lập lá số tử vi, luận giải tử vi, 14 chính tinh, 12 cung, đại vận',
+  appleWebApp: { capable: true, title: 'Lá số Tử Vi' },
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: '/',
@@ -29,6 +30,14 @@ export const metadata: Metadata = {
       'msvalidate.01': process.env.NEXT_PUBLIC_BING_VERIFICATION || '808FFC6023A2C359B375DD860FEDA856',
     },
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+  themeColor: '#020810',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
