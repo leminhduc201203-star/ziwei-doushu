@@ -15,7 +15,7 @@ interface Props {
 }
 
 const HOA_NOTE: Record<string, string> = {
-  禄: 'thuận lợi, có thu hoạch', 权: 'nắm quyền, chủ động', 科: 'danh tiếng, quý nhân', 忌: 'vướng mắc, cần cẩn thận',
+  禄: 'Thuận lợi, có thu hoạch', 权: 'Chủ động, thêm trách nhiệm', 科: 'Có tiếng tốt, có người giúp', 忌: 'Vướng mắc, cần cẩn thận',
 };
 
 /** Vận hạn: dải đại vận, mười năm của đại vận đang chọn và tứ hóa của vận đó rơi vào cung nào. */
@@ -55,7 +55,7 @@ export default function PeriodSection({ chart, period, onChange, onSelect, onAsk
             >
               <b>{d.startAge}–{d.endAge}</b>
               <span>{palaceVi(d.palaceName)}</span>
-              <small>{stars.map(s => vi(s.name)).join(', ') || 'Vô chính diệu'}</small>
+              <small>{stars.map(s => vi(s.name)).join(', ') || 'Không có chính tinh'}</small>
               {i === chart.currentDaXianIndex && <em>Hiện tại</em>}
             </button>
           );
@@ -81,22 +81,22 @@ export default function PeriodSection({ chart, period, onChange, onSelect, onAsk
       )}
 
       {period.view === 'natal' || !mingPalace ? (
-        <p className="lb-muted lb-period-note">Chọn một đại vận hoặc một năm để xem tứ hóa của vận đó rơi vào cung nào. Lá số ở trên sẽ đổi theo.</p>
+        <p className="lb-muted lb-period-note">Chọn một đại vận hoặc một năm để biết giai đoạn đó mặt nào thuận, mặt nào cần cẩn thận. Lá số ở trên sẽ đổi theo.</p>
       ) : (
         <div className="lb-period">
           <p>
-            Cung Mệnh của {what} nằm ở{' '}
+            Trọng tâm của {what} là{' '}
             <button type="button" className="lb-link" onClick={() => onSelect(mingPalace.branch)}>cung {palaceVi(mingPalace.name)}</button>
-            {' '}của lá số gốc. Bốn sao hóa của vận này:
+            . Bốn điểm đáng chú ý:
           </p>
           <div className="lb-hoa-grid">
             {Object.entries(siHua).map(([star, h]) => {
               const at = chart.palaces.find(p => p.stars.some(s => s.name === star));
               return (
                 <button key={h} type="button" className={`lb-hoa-card lb-hoa-${SIHUA_CLASS[h]}`} disabled={!at} onClick={() => at && onSelect(at.branch)}>
-                  <b>Hóa {vi(h)}</b>
-                  <span>{vi(star)}{at && ` ở cung ${palaceVi(at.name)}`}</span>
-                  <small>{HOA_NOTE[h]}</small>
+                  <b>{HOA_NOTE[h]}</b>
+                  <span>{at ? `Cung ${palaceVi(at.name)}` : vi(star)}</span>
+                  <small>{vi(star)} Hóa {vi(h)}</small>
                 </button>
               );
             })}

@@ -21,7 +21,7 @@ export const VI_TERMS: Record<string, string> = {
 
   // ── Tạp diệu ──
   红鸾: 'Hồng Loan', 天喜: 'Thiên Hỷ', 天姚: 'Thiên Diêu', 天刑: 'Thiên Hình',
-  咸池: 'Hàm Trì', 台辅: 'Thai Phụ', 封诰: 'Phong Cáo', 三台: 'Tam Thai', 八座: 'Bát Tọa',
+  咸池: 'Đào Hoa', 台辅: 'Thai Phụ', 封诰: 'Phong Cáo', 三台: 'Tam Thai', 八座: 'Bát Tọa',
   恩光: 'Ân Quang', 天贵: 'Thiên Quý', 龙池: 'Long Trì', 凤阁: 'Phượng Các',
   天才: 'Thiên Tài', 天寿: 'Thiên Thọ', 天官: 'Thiên Quan', 天福: 'Thiên Phúc',
   天哭: 'Thiên Khốc', 天虚: 'Thiên Hư', 天月: 'Thiên Nguyệt', 阴煞: 'Âm Sát',

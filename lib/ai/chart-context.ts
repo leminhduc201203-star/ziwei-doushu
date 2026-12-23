@@ -6,7 +6,6 @@
  * Mỗi tên sao/cung ghi cả âm Hán-Việt lẫn chữ Hán, để mô hình đối chiếu được với tài liệu gốc.
  */
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
-import { detectPatterns } from '@/lib/ziwei/patterns';
 import { getLiuNianSiHua } from '@/lib/ziwei/sihua';
 import { vi, palaceVi, ganzhiVi, BRANCHES_VI } from '@/lib/i18n/vi';
 
@@ -109,17 +108,5 @@ export function chartToText(chart: ZiweiChart, label = 'LÁ SỐ'): string {
   const palaces = Array.isArray(chart?.palaces) ? chart.palaces.slice(0, 12) : [];
   for (const p of palaces) lines.push(palaceText(p));
 
-  try {
-    const patterns = detectPatterns(chart).slice(0, 20);
-    if (patterns.length) {
-      lines.push('', '--- Cách cục do bộ máy an sao phát hiện (mô tả gốc chữ Hán) ---');
-      const LEVEL: Record<string, string> = { excellent: 'rất tốt', good: 'tốt', neutral: 'trung tính', caution: 'cần lưu ý' };
-      for (const pt of patterns) {
-        lines.push(`- ${vi(pt.name)} (${pt.name}) [${LEVEL[pt.level] ?? pt.level}]: ${String(pt.description).slice(0, 300)}`);
-      }
-    }
-  } catch {
-    // Lá số gửi lên thiếu trường: bỏ qua phần cách cục, phần còn lại vẫn dùng được.
-  }
   return lines.join('\n');
 }

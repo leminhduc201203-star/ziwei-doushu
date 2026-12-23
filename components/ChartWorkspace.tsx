@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { ZiweiChart } from '@/lib/ziwei/types';
-import { TOPICS, type TopicKey } from '@/lib/reading/client';
+import { palaceTopic, topicPalace, TOPICS, type TopicKey } from '@/lib/reading/compose';
 import { palaceKey, type Period, type PeriodView } from '@/lib/ziwei/board';
 import { getDaXianIndexForYear } from '@/lib/ziwei/yunxian-context';
 import ChartBoard, { BoardLegend } from './ChartBoard';
 import PalaceDetail from './PalaceDetail';
 import PeriodSection from './PeriodSection';
-import InsightPanel, { palaceTopic, TOPIC_PALACE } from './InsightPanel';
+import InsightPanel from './InsightPanel';
 import ChatPanel from './ChatPanel';
 import { useTheme } from './ThemeProvider';
 
@@ -57,7 +57,7 @@ export default function ChartWorkspace({ chart, onReset }: { chart: ZiweiChart; 
   const selectFromBelow = (branch: number) => { selectPalace(branch); goTo('la-so'); };
   const selectTopic = (t: TopicKey) => {
     setTopic(t);
-    const p = chart.palaces.find(x => palaceKey(x.name) === TOPIC_PALACE[t]);
+    const p = chart.palaces.find(x => palaceKey(x.name) === topicPalace(t));
     if (p) setSelected(p.branch);
     goTo('luan-giai');
   };

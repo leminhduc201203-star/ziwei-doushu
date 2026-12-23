@@ -4,10 +4,9 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { generateChart } from '../../lib/ziwei/algorithm';
 import { nayin, trangSinh, periodPalace, tamPhuong, menhCuc, groupStars, starElement, siHuaOf, yearStem } from '../../lib/ziwei/board';
-import { readingSections } from '../../lib/reading/blocks';
 import ChartWorkspace from '../../components/ChartWorkspace';
 import ChartBoard from '../../components/ChartBoard';
-import { palaceTopic } from '../../components/InsightPanel';
+import { palaceTopic } from '../../lib/reading/compose';
 
 Object.assign(globalThis, { React });
 
@@ -37,7 +36,7 @@ for (const p of chart.palaces) {
 const html = renderToStaticMarkup(React.createElement(ChartWorkspace, { chart, onReset: () => {} }));
 assert.equal((html.match(/class="lb-cell/g) ?? []).length, 12);
 for (const id of ['la-so', 'van-han', 'luan-giai', 'hoi-dap']) assert.ok(html.includes(`id="${id}"`), id);
-assert.doesNotMatch(html.replace('王多鱼AI', ''), /[\u3400-\u9fff]/, 'trang lá số không được còn chữ Hán');
+assert.doesNotMatch(html, /[\u3400-\u9fff]/, 'trang lá số không được còn chữ Hán');
 
 const year = renderToStaticMarkup(React.createElement(ChartBoard, { chart, period: { view: 'year', decade: 3, year: 2026 } }));
 assert.ok(year.includes('LN.MỆNH') && year.includes('ĐV.MỆNH'));
@@ -47,16 +46,5 @@ assert.equal((year.match(/lb-hoa-period/g) ?? []).length, 4, 'đủ bốn sao h�
 const baby = generateChart({ year: new Date().getFullYear() - 1, month: 6, day: 15, hour: 4, gender: 'male' });
 renderToStaticMarkup(React.createElement(ChartWorkspace, { chart: baby, onReset: () => {} }));
 
-const secs = readingSections([
-  '**【Tổng quan】**', '', '**【Nhận định cốt lõi】**', 'Đoạn một.', '', '▍**Mục phụ rỗng**', '▍**Mục phụ**: có', '✦ **A**: b', '---',
-  '## ⚙ Lời đoán chi tiết (abc)', 'Đoạn một.', '### ✦ “X + Y” — cát', 'Đoạn hai.',
-  '**【Xuất xứ kinh điển】**', '· “Sách”: “câu” (★ hiệu khám 2026: sửa (x))',
-].join('\n'));
-assert.deepEqual(secs.map(s => s.title), ['Nhận định cốt lõi', 'Lời đoán chi tiết', 'Xuất xứ kinh điển']);
-assert.deepEqual(secs[0].blocks.map(b => b.kind), ['p', 'sub', 'item']);
-assert.deepEqual(secs[1].blocks.map(b => b.text), ['“X + Y” — cát', 'Đoạn hai.']);
-assert.equal(secs[2].blocks[0].text, '“Sách”: “câu”');
-assert.equal(secs[2].blocks[0].remark, 'hiệu khám 2026: sửa (x)');
-assert.ok(secs[2].reference);
-assert.equal(readingSections('· 〔Cách đoán〕Cung này bị 【Phu Thê】 xung chiếu')[0].blocks[0].text, '(Cách đoán) Cung này bị “Phu Thê” xung chiếu');
+for (const h of ['Điểm tốt', 'Điểm chưa tốt', 'Nên làm gì', 'Nhìn nhanh từng mặt']) assert.ok(html.includes(h), h);
 console.log('Trang lá số: dựng đủ 12 cung, vận hạn, luận giải, hỏi đáp');

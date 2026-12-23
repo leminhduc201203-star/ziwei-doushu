@@ -10,7 +10,7 @@ interface Message {
 const PRESET_QUESTIONS = [
   'Khi nào tôi nên lập gia đình?',
   'Tôi hợp với nghề nghiệp nào nhất?',
-  'Đại hạn hiện tại của tôi thế nào?',
+  '10 năm này của tôi thế nào?',
   'Năm nay tài lộc của tôi ra sao?',
   'Tôi cần lưu ý gì về sức khỏe?',
   'Điểm mạnh và điểm yếu lớn nhất của tôi?',

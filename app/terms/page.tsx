@@ -16,7 +16,7 @@ export default function TermsPage() {
         <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>Cập nhật lần cuối: tháng 4/2026</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. Tổng quan dịch vụ</h2>
-      <p>Lá số Tử Vi (sau đây gọi là &quot;nền tảng&quot;) cung cấp dịch vụ lập và luận giải lá số dựa trên hệ thống Tử Vi Đẩu Số trong Thiên Kỷ của thầy Nghê Hải Hạ. Mọi nội dung mệnh lý chỉ mang tính tham khảo, <strong>không phải lời khuyên y tế, đầu tư, pháp lý, tâm lý hay cho các quyết định lớn trong đời</strong>.</p>
+      <p>Lá số Tử Vi (sau đây gọi là &quot;nền tảng&quot;) cung cấp dịch vụ lập và luận giải lá số theo Tử Vi truyền thống. Mọi nội dung mệnh lý chỉ mang tính tham khảo, <strong>không phải lời khuyên y tế, đầu tư, pháp lý, tâm lý hay cho các quyết định lớn trong đời</strong>.</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. Quy tắc sử dụng</h2>
       <p>Khi sử dụng nền tảng, bạn đồng ý:</p>
@@ -39,7 +39,7 @@ export default function TermsPage() {
       </p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. Miễn trừ trách nhiệm</h2>
-      <p>Nội dung mệnh lý được biên soạn từ Tử Vi Đẩu Số truyền thống và hệ thống của thầy Nghê Hải Hạ, <strong>không bảo đảm chính xác 100%</strong>. Vận mệnh chịu ảnh hưởng của cả Thiên, Địa, Nhân; kết quả của nền tảng chỉ là tham khảo để hiểu bản thân, người dùng nên nhìn nhận lý trí, không phụ thuộc quá mức vào một nhận định mệnh lý đơn lẻ.</p>
+      <p>Nội dung mệnh lý được biên soạn theo Tử Vi truyền thống, <strong>không bảo đảm chính xác 100%</strong>. Vận mệnh chịu ảnh hưởng của cả Thiên, Địa, Nhân; kết quả của nền tảng chỉ là tham khảo để hiểu bản thân, người dùng nên nhìn nhận lý trí, không phụ thuộc quá mức vào một nhận định mệnh lý đơn lẻ.</p>
       <p>Nền tảng không chịu trách nhiệm pháp lý về bất kỳ hậu quả nào phát sinh từ việc sử dụng nội dung (bao gồm nhưng không giới hạn ở quyết định sai lầm, ảnh hưởng tâm lý, thay đổi trong các mối quan hệ…).</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. Thay đổi và chấm dứt dịch vụ</h2>

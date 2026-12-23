@@ -18,7 +18,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Thẻ chi tiết của cung đang chọn: sao, ý nghĩa, tam phương tứ chính và lối sang bài luận giải. */
+/** Thẻ chi tiết của cung đang chọn: sao, ý nghĩa, cung liên quan và lối sang bài luận giải. */
 export default function PalaceDetail({ chart, palace, period, topicLabel, onSelect, onRead, onAsk, onClose }: Props) {
   const { major, good, bad } = groupStars(palace.stars);
   const { siHua } = periodInfo(chart, period);
@@ -63,8 +63,8 @@ export default function PalaceDetail({ chart, palace, period, topicLabel, onSele
       <h4>Chính tinh</h4>
       {major.length === 0 && (
         <p className="lb-muted">
-          Cung này vô chính diệu
-          {palace.borrowedStars?.length ? `, mượn ${palace.borrowedStars.map(vi).join(', ')} từ cung đối diện` : ''}.
+          Cung này không có chính tinh
+          {palace.borrowedStars?.length ? `, xem theo ${palace.borrowedStars.map(vi).join(', ')} ở cung đối diện` : ''}.
         </p>
       )}
       <ul className="lb-major-list">
@@ -80,19 +80,19 @@ export default function PalaceDetail({ chart, palace, period, topicLabel, onSele
         ))}
       </ul>
 
-      {good.length > 0 && <><h4>Cát tinh</h4><div className="lb-chips">{chips(good)}</div></>}
-      {bad.length > 0 && <><h4>Hung tinh, tạp tinh</h4><div className="lb-chips">{chips(bad)}</div></>}
+      {good.length > 0 && <><h4>Sao tốt</h4><div className="lb-chips">{chips(good)}</div></>}
+      {bad.length > 0 && <><h4>Sao xấu và sao phụ khác</h4><div className="lb-chips">{chips(bad)}</div></>}
 
-      <h4>Tam phương tứ chính</h4>
+      <h4>Cung liên quan</h4>
       <div className="lb-related">
-        {([['Đối cung', opposite], ['Tam hợp', triA], ['Tam hợp', triB]] as [string, number][]).map(([k, b]) => {
+        {([['Đối diện', opposite], ['Cung hợp', triA], ['Cung hợp', triB]] as [string, number][]).map(([k, b]) => {
           const p = palaceAt(b);
           const stars = p.stars.filter(s => s.type === 'major').map(s => vi(s.name)).join(', ');
           return (
             <button key={b} type="button" onClick={() => onSelect(b)}>
               <small>{k}</small>
               <b>{palaceVi(p.name)}</b>
-              <span>{stars || 'Vô chính diệu'}</span>
+              <span>{stars || 'Không có chính tinh'}</span>
             </button>
           );
         })}

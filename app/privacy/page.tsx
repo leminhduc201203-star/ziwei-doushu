@@ -39,8 +39,7 @@ export default function PrivacyPage() {
         <li>Nhà cung cấp dịch vụ thanh toán: xử lý thanh toán đơn hàng</li>
         <li>Nhà cung cấp dịch vụ SMS: gửi mã xác minh</li>
         <li>Nhà cung cấp hạ tầng đám mây (như Vercel / Cloudflare / GitHub): vận hành kỹ thuật</li>
-        <li>Lá số được lập ngay trong trình duyệt. Để tra luận giải, máy chủ chỉ nhận ngày sinh dương lịch, giờ sinh (theo 12 canh giờ) và giới tính, rồi tải file dữ liệu công khai của năm sinh tương ứng từ GitHub.</li>
-        <li>Phần luận giải chưa có bản dịch sẵn được gửi (không kèm thông tin cá nhân) cho Google Gemini để dịch sang tiếng Việt.</li>
+        <li>Lá số và bài luận giải được tạo ngay trong trình duyệt. Ngày giờ sinh nằm trong liên kết của trang, sau dấu #, không gửi về máy chủ; ai có liên kết đó đều xem được lá số.</li>
         <li>Khi bạn dùng ô “Hỏi thêm về lá số”, câu hỏi cùng dữ liệu lá số (không gồm họ tên) và bài luận giải được gửi cho Google Gemini để trả lời. Ở gói miễn phí, Google có thể dùng nội dung này để cải thiện dịch vụ; đừng nhập thông tin nhạy cảm.</li>
         <li>Yêu cầu hợp pháp của cơ quan tư pháp hoặc nhà nước theo quy định pháp luật</li>
       </ul>

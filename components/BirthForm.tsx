@@ -325,7 +325,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               exit={{ opacity: 0 }}
               style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(140,100,20,0.45)', marginTop: '5px' }}
             >
-              * Thầy Nghê Hải Hạ luận mệnh theo giờ mặt trời thực; nên chọn nơi sinh để tự hiệu chỉnh giờ. Nếu sinh ở nước ngoài thì để trống, giờ nhập sẽ được dùng nguyên, không hiệu chỉnh.
+              * Nên chọn nơi sinh để trang tự chỉnh giờ theo mặt trời ở nơi đó. Nếu sinh ở nước ngoài thì để trống, giờ nhập sẽ được dùng nguyên, không hiệu chỉnh.
             </motion.p>
           )}
         </AnimatePresence>

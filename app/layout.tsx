@@ -5,18 +5,18 @@ import SiteAnalytics from '@/components/SiteAnalytics';
 import { SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Lá số Tử Vi · Tử Vi Đẩu Số chính tông Nghê Hải Hạ',
-  description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, kèm luận giải 13 chủ đề: mệnh cách, tình cảm, sự nghiệp, tài lộc, sức khỏe…',
-  keywords: 'Tử Vi Đẩu Số, lá số tử vi, Nghê Hải Hạ, 14 chính tinh, 12 cung, đại hạn, lưu niên',
+  title: 'Lá số Tử Vi · Lập lá số và luận giải dễ hiểu',
+  description: 'Lập lá số tử vi theo ngày giờ sinh ở Việt Nam, luận giải ngắn gọn 13 mặt: điểm tốt, điểm chưa tốt và việc nên làm.',
+  keywords: 'tử vi, lá số tử vi, lập lá số tử vi, luận giải tử vi, 14 chính tinh, 12 cung, đại vận',
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'Lá số Tử Vi · Tử Vi Đẩu Số chính tông Nghê Hải Hạ',
-    description: 'Lập lá số Tử Vi Đẩu Số theo hệ thống Nghê Hải Hạ, kèm luận giải 13 chủ đề: mệnh cách, tình cảm, sự nghiệp, tài lộc, sức khỏe…',
+    title: 'Lá số Tử Vi · Lập lá số và luận giải dễ hiểu',
+    description: 'Lập lá số tử vi theo ngày giờ sinh ở Việt Nam, luận giải ngắn gọn 13 mặt: điểm tốt, điểm chưa tốt và việc nên làm.',
     url: SITE_URL,
-    siteName: 'Tử Vi Đẩu Số',
+    siteName: 'Lá số Tử Vi',
     locale: 'vi_VN',
     type: 'website',
   },
@@ -27,10 +27,6 @@ export const metadata: Metadata = {
     // Bing Webmaster Tools: 在 https://www.bing.com/webmasters 添加站点后获取
     other: {
       'msvalidate.01': process.env.NEXT_PUBLIC_BING_VERIFICATION || '808FFC6023A2C359B375DD860FEDA856',
-      // 百度站长（等执照下来后）
-      'baidu-site-verification': process.env.NEXT_PUBLIC_BAIDU_VERIFICATION || '',
-      // 360 站长（等执照下来后）
-      '360-site-verification': process.env.NEXT_PUBLIC_360_VERIFICATION || '',
     },
   },
 };
