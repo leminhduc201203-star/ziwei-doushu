@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { generateChart } from '../../lib/ziwei/algorithm';
 import { composeAll, LEVEL_LABEL, MAJOR_TEXT, palaceLevel, TOPICS } from '../../lib/reading/compose';
+import { STAR_NATURE } from '../../lib/reading/content/reasons';
 import { EXTRA_STARS } from '../../lib/reading/content/extras';
 
 assert.equal(Object.keys(MAJOR_TEXT).length, 14);
@@ -9,6 +10,8 @@ for (const [star, topics] of Object.entries(MAJOR_TEXT)) {
   assert.equal(Object.keys(topics).length, 13, star);
   for (const triple of Object.values(topics)) for (const s of triple) assert.match(s, /^\S.{8,}\.$/, `${star}: ${s}`);
 }
+
+assert.deepEqual(Object.keys(STAR_NATURE).sort(), Object.keys(MAJOR_TEXT).sort());
 
 const BANNED = /[\u3400-\u9fff]|Nghê|Trung Quốc|Thiên Kỷ|tam phương|tứ hóa|Nhận định cốt lõi|lời đoán|undefined/i;
 const levels: Record<string, number> = { good: 0, even: 0, hard: 0 };
@@ -20,10 +23,19 @@ for (let i = 0; i < 240; i++) {
   for (const r of composeAll(chart, 2026)) {
     assert.ok(r.good.length && r.bad.length && r.tips.length, r.topic);
     assert.ok(Math.max(r.good.length, r.bad.length, r.tips.length) <= 6, `${r.topic}: quá nhiều ý`);
-    assert.equal(new Set([...r.good, ...r.bad, ...r.tips]).size, r.good.length + r.bad.length + r.tips.length, 'không lặp ý');
+    assert.equal(new Set([...r.good.map(p => p.text), ...r.bad.map(p => p.text), ...r.tips]).size, r.good.length + r.bad.length + r.tips.length, 'không lặp ý');
     if (r.topic === 'overview') assert.ok(r.summary, chart.palaces.find(p => p.isMingGong)!.stars.map(s => s.name).join());
-    const text = [r.summary, ...r.good, ...r.bad, ...r.tips, ...r.now, r.basis].join(' ');
-    assert.doesNotMatch(text, BANNED);
+    const points = [...r.good, ...r.bad, ...r.now];
+    const text = [r.summary, ...points.map(p => p.text), ...r.tips].join(' ');
+    // Ý nào cũng có lý do, và lý do nhắc đúng cung hoặc quan hệ Mệnh, Cục.
+    for (const p of points) {
+      assert.match(p.why, /^\S.{15,}\.$/, p.text);
+      assert.match(p.why, /cung [A-ZĐ]|Mệnh là bản thân/, p.why);
+      const words = p.why.split(/\s+/).length;
+      assert.ok(words <= 50, `lý do dài ${words} chữ: ${p.why}`);
+    }
+    assert.match(r.levelWhy, /^Trong cung .+Cung đối diện .+hai cung hợp /);
+    assert.doesNotMatch([text, ...points.map(p => p.why), r.levelWhy, r.basis].join(' '), BANNED);
     const words = text.split(/\s+/).length;
     max = Math.max(max, words); total += words; n++;
   }

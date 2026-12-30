@@ -698,7 +698,8 @@ body {
 .lb-points.is-good h4 { color: var(--good); } .lb-points.is-bad h4 { color: var(--bad); }
 .lb-points.is-tip h4 { color: var(--tip); } .lb-points.is-now h4 { color: var(--now); }
 .lb-points ul { list-style: disc; margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.6; }
-.lb-points li { margin-bottom: 6px; } .lb-points li::marker { color: var(--tx-3); }
+.lb-points .lb-why { display: block; margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--tx-2); }
+.lb-points li { margin-bottom: 10px; } .lb-points li::marker { color: var(--tx-3); }
 .lb-quick h4 { font-size: 16px; font-weight: 700; color: var(--tx-0); margin: 28px 0 8px; }
 .lb-quick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 32px; }
 .lb-quick button { display: flex; justify-content: space-between; align-items: center; background: none; border: 0; border-bottom: 1px solid var(--bdr-med); padding: 10px 2px; text-align: left; }
