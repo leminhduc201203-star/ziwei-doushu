@@ -746,6 +746,23 @@ body {
 .lb-formpage { max-width: 720px; margin: 0 auto; padding: clamp(20px, 6vw, 48px) clamp(14px, 4vw, 20px) 40px; }
 .lb-phone, .lb-list, .lb-bar nav svg { display: none; }
 
+/* Người đã lưu */
+.lb-saved h2 { font-size: 18px; font-weight: 700; color: var(--tx-0); margin: 0 0 6px; }
+.lb-saved ul { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--bdr-med); }
+.lb-saved li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--bdr-med); }
+.lb-saved li button { background: none; border: 0; min-height: 44px; cursor: pointer; }
+.lb-saved li button:first-child { flex: 1; min-width: 0; text-align: left; padding: 10px 0; }
+.lb-saved li b { display: block; font-size: 17px; color: var(--tx-0); overflow-wrap: anywhere; }
+.lb-saved li button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.lb-saved li span { font-size: 14px; color: var(--tx-2); }
+.lb-saved .lb-saved-del { padding: 0 8px; font-size: 14px; color: var(--tx-2); }
+.lb-saved .lb-saved-del:hover { color: var(--tx-0); }
+.lb-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 15px; color: var(--tx-1); }
+.lb-save > span { min-width: 0; overflow-wrap: anywhere; }
+.lb-save form { display: flex; gap: 8px; width: 100%; max-width: 460px; }
+.lb-save input { flex: 1; min-width: 0; padding: 7px 12px; font-size: 16px; color: var(--tx-0); background: var(--bg-card); border: 1px solid var(--bdr-heavy); border-radius: 8px; }
+.lb-save p { flex-basis: 100%; margin: 0; }
+
 /* ── Điện thoại dọc: mỗi mục một màn hình, thanh chuyển mục ở dưới cùng ── */
 @media screen and (max-width: 767px) {
   .lb-root { --nav: calc(58px + env(safe-area-inset-bottom)); }

@@ -55,7 +55,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. Cookie và bộ nhớ cục bộ</h2>
-      <p>Trang dùng cookie / localStorage để lưu lựa chọn giao diện sáng/tối, lịch sử lá số gần đây và trạng thái đăng nhập. Bạn có thể tắt trong cài đặt trình duyệt, nhưng một số chức năng có thể bị ảnh hưởng.</p>
+      <p>Trang dùng cookie / localStorage để lưu lựa chọn giao diện sáng/tối và danh sách “Người đã lưu” (tên, ngày giờ sinh, giới tính, nơi sinh). Danh sách này chỉ nằm trong trình duyệt của bạn, không gửi về máy chủ; ai dùng chung trình duyệt đều xem được. Bạn xóa từng người ngay ở trang Lập lá số. Bạn có thể tắt trong cài đặt trình duyệt, nhưng một số chức năng có thể bị ảnh hưởng.</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. Người chưa thành niên</h2>
       <p>Nội dung mệnh lý trên nền tảng dành cho người từ 18 tuổi. Người chưa thành niên chỉ nên sử dụng khi có sự đồng ý của người giám hộ và không dùng kết quả luận giải cho các quyết định lớn trong đời.</p>

@@ -10,6 +10,7 @@ import PalaceList from './PalaceList';
 import PeriodSection from './PeriodSection';
 import InsightPanel from './InsightPanel';
 import ChatPanel from './ChatPanel';
+import { SaveBar } from './SavedPeople';
 import { useTheme } from './ThemeProvider';
 
 const SECTIONS = [
@@ -21,7 +22,9 @@ const SECTIONS = [
 /** Điện thoại dọc: mỗi mục là một màn hình riêng, chuyển bằng thanh dưới cùng (xem globals.css). */
 const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
 
-export default function ChartWorkspace({ chart, onReset }: { chart: ZiweiChart; onReset: () => void }) {
+export default function ChartWorkspace({ chart, name, saved, onSave, onReset }: {
+  chart: ZiweiChart; name: string; saved: boolean; onSave: (name: string) => boolean; onReset: () => void;
+}) {
   const { theme, toggle } = useTheme();
   const [selected, setSelected] = useState(chart.mingGongBranch);
   const [sheet, setSheet] = useState(false);
@@ -126,6 +129,7 @@ export default function ChartWorkspace({ chart, onReset }: { chart: ZiweiChart; 
       </header>
 
       <section id="la-so" className="lb-section">
+        <SaveBar name={name} saved={saved} onSave={onSave} />
         <div className="lb-controls no-print">
           <div className="lb-seg" role="group" aria-label="Lớp vận hạn trên lá số">
             <button type="button" aria-pressed={period.view === 'natal'} onClick={() => setView('natal')}>Bản mệnh</button>
@@ -151,7 +155,7 @@ export default function ChartWorkspace({ chart, onReset }: { chart: ZiweiChart; 
         </div>
         <div className="lb-main">
           <div className={list ? 'is-list' : undefined}>
-            <ChartBoard chart={chart} period={period} selected={selected} onSelect={selectPalace} full={full} />
+            <ChartBoard chart={chart} name={name} period={period} selected={selected} onSelect={selectPalace} full={full} />
             <BoardLegend />
             <PalaceList chart={chart} period={period} onSelect={selectPalace} />
           </div>

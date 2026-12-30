@@ -22,6 +22,8 @@ const ORDER = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11];
 
 interface ChartBoardProps {
   chart: ZiweiChart;
+  /** Tên hiện ở ô giữa */
+  name?: string;
   period?: Period;
   selected?: number | null;
   onSelect?: (branch: number) => void;
@@ -29,7 +31,7 @@ interface ChartBoardProps {
   full?: boolean | null;
 }
 
-export default function ChartBoard({ chart, period, selected = null, onSelect, full = null }: ChartBoardProps) {
+export default function ChartBoard({ chart, name, period, selected = null, onSelect, full = null }: ChartBoardProps) {
   const [hover, setHover] = useState<number | null>(null);
   const p: Period = period ?? { view: 'natal', decade: chart.currentDaXianIndex, year: new Date().getFullYear() };
   const { decadeBranch, yearMing, siHua } = periodInfo(chart, p);
@@ -71,13 +73,13 @@ export default function ChartBoard({ chart, period, selected = null, onSelect, f
             </div>
           );
         })}
-        <Center chart={chart} period={p} related={related} />
+        <Center chart={chart} name={name} period={p} related={related} />
       </div>
     </div>
   );
 }
 
-function Center({ chart, period, related }: { chart: ZiweiChart; period: Period; related: number[] | null }) {
+function Center({ chart, name, period, related }: { chart: ZiweiChart; name?: string; period: Period; related: number[] | null }) {
   const { birthInfo: b, lunarInfo: l } = chart;
   const menh = nayin(l.yearStem, l.yearBranch);
   const pillars = (l.fourPillarsLunar ?? l.fourPillars)?.map(x => vi(x));
@@ -116,7 +118,7 @@ function Center({ chart, period, related }: { chart: ZiweiChart; period: Period;
         )}
       </svg>
       <div className="lb-info">
-        <h2>{b.name || 'Lá số tử vi'}</h2>
+        <h2>{name || b.name || 'Lá số tử vi'}</h2>
         <dl>
           {rows.map(r => (
             <div key={r.k} className={r.more ? 'lb-more' : undefined}>

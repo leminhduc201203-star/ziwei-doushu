@@ -33,7 +33,7 @@ for (const p of chart.palaces) {
   assert.ok(palaceTopic(p.name), p.name + ' phải có chủ đề luận giải');
 }
 
-const html = renderToStaticMarkup(React.createElement(ChartWorkspace, { chart, onReset: () => {} }));
+const html = renderToStaticMarkup(React.createElement(ChartWorkspace, { name: '', saved: false, onSave: () => true, chart, onReset: () => {} }));
 assert.equal((html.match(/class="lb-cell/g) ?? []).length, 12);
 for (const id of ['la-so', 'van-han', 'luan-giai', 'hoi-dap']) assert.ok(html.includes(`id="${id}"`), id);
 assert.doesNotMatch(html, /[\u3400-\u9fff]/, 'trang lá số không được còn chữ Hán');
@@ -44,7 +44,7 @@ assert.equal((year.match(/lb-hoa-period/g) ?? []).length, 4, 'đủ bốn sao h�
 
 // Trẻ chưa vào đại vận nào vẫn dựng được.
 const baby = generateChart({ year: new Date().getFullYear() - 1, month: 6, day: 15, hour: 4, gender: 'male' });
-renderToStaticMarkup(React.createElement(ChartWorkspace, { chart: baby, onReset: () => {} }));
+renderToStaticMarkup(React.createElement(ChartWorkspace, { name: '', saved: false, onSave: () => true, chart: baby, onReset: () => {} }));
 
 for (const h of ['Điểm tốt', 'Điểm chưa tốt', 'Nên làm gì', 'Nhìn nhanh từng mặt']) assert.ok(html.includes(h), h);
 console.log('Trang lá số: dựng đủ 12 cung, vận hạn, luận giải, hỏi đáp');
