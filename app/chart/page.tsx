@@ -100,7 +100,12 @@ export default function ChartPage() {
         if (ok) setPeople(loadPeople());
         return ok;
       }}
-      onReset={() => { history.pushState(null, '', location.pathname); sync(); }}
+      onReset={() => {
+        // Người đã lưu thì mở lại từ danh sách, ô nhập để trống cho người khác.
+        if (saved) { form.current = null; setInitial(undefined); }
+        history.pushState(null, '', location.pathname);
+        sync();
+      }}
     />
   );
 }
